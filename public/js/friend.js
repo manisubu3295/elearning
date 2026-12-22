@@ -126,13 +126,13 @@ F.setContext = (ctx) => { if (!F.ctx || F.ctx.module?.id !== ctx.module?.id) F.h
 
 F.onStep = (m, step, extra = {}) => {
   const TF = GM.lang?.() !== 'en' && GM.LANG_FRIEND;
-  const msgs = TF ? { locked: TF.locked(m.id), film: TF.film(m.id, m.title), learn: TF.learn, play: GM.PLAY[GM.PLAY_FOR[m.id]].hint, lab: TF.lab, check: TF.check(m.quiz.length) } : {
+  const msgs = TF ? { locked: TF.locked(m.id), film: TF.film(m.id, m.title), learn: TF.learn, play: GM.PLAY[GM.PLAY_FOR[m.id]].hint, lab: TF.lab, check: TF.check(5) } : {
     locked: `This is a free preview of lesson ${m.id}. Unlock all lessons for ₹99.`,
     film: `Lesson ${m.id}: **${m.title}**. Press play. It takes about a minute.`,
     learn: 'Three key points. Each one shows how it works and a real example. Then a true story and a prompt you can copy.',
     play: GM.PLAY[GM.PLAY_FOR[m.id]].hint,
     lab: `Now try it with real AI. ${LAB_HINTS[m.lab] || ''}`,
-    check: `${m.quiz.length} quick questions. Every answer explains why.`,
+    check: `A short quiz with a fresh set of questions each try. Pass it to complete the lesson.`,
   };
 
   if (msgs[step]) F.say(msgs[step], { quiet: !(step === 'film' || step === 'locked') });

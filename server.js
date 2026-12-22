@@ -119,7 +119,7 @@ function contentJS(name, paid) {
   const head = 'window.GM = window.GM || {};\n';
   if (name === 'course-data.js') {
     const mods = clone(c.MODULES);
-    if (!paid) mods.forEach(m => { if (!FREE_MODULES.includes(m.id)) { m.body = ''; m.quiz = []; m.locked = true; } });
+    mods.forEach(m => { m.quiz = []; if (!paid && !FREE_MODULES.includes(m.id)) { m.body = ''; m.locked = true; } });
     return head + `GM.STAGES = ${JSON.stringify(c.STAGES)};\nGM.MODULES = ${JSON.stringify(mods)};\n`;
   }
   if (name === 'course-extra.js') {
@@ -324,13 +324,83 @@ async function handleProgress(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in to save progress.' });
   if (!rate('prog:' + u.email, 120, 3600000)) return send(res, 429, { error: 'Too many saves. Try again later.' });
   let p; try { p = await readBody(req, 20000); } catch (e) { return send(res, 400, { error: e.message }); }
-  const c = loadContent();
-  const mods = new Set(c.MODULES.map(m => m.id)), deeps = new Set(c.deepIds);
-  const allowDone = (Array.isArray(p.done) ? p.done : []).filter(id => mods.has(id) && (isPaid(u) || FREE_MODULES.includes(id)));
-  const allowDeep = (Array.isArray(p.deepDone) ? p.deepDone : []).filter(id => deeps.has(id));
-  u.progress.done = [...new Set([...u.progress.done, ...allowDone])].sort((a, b) => a - b);
-  u.progress.deepDone = [...new Set([...u.progress.deepDone, ...allowDeep])];
+  // Lessons count as done only when their quiz was passed on this server. A pass made before
+  // signing in (free lessons) arrives as a signed token; lesson lists sent by the browser are ignored.
+  for (const t of (Array.isArray(p.passTokens) ? p.passTokens : []).slice(0, 20)) { const key = readPassToken(t); if (key) recordPass(u, key); }
   save(); return send(res, 200, { progress: u.progress });
+}
+
+// ---------- quizzes ----------
+// Questions live only on the server (content/quiz-bank.json). Each attempt draws a random set
+// with shuffled options, the browser never receives the answers, and grading happens here.
+const QUIZ_PASS = Math.min(100, Math.max(50, +env('QUIZ_PASS_PERCENT', '75') || 75));
+const QUIZ_SIZE = { m: 5, d: 4 }, QUIZ_WAIT_MS = 30000, FREE_QUIZ = ['m1', 'd0', 'd1'];
+const QLANGS = ['en', 'ta', 'hi', 'zh'];
+let quizBank = null, quizStamp = '';
+function loadQuizBank() {
+  const f = path.join(CONTENT_DIR, 'quiz-bank.json'), st = String(fs.statSync(f).mtimeMs);
+  if (!quizBank || st !== quizStamp) { quizBank = JSON.parse(fs.readFileSync(f, 'utf8')); quizStamp = st; }
+  return quizBank;
+}
+const attempts = new Map();          // attemptId -> { who, key, items: [{ id, order }], lang, at }
+const lastSet = new Map();           // who|key -> question ids of the previous attempt
+const failedAt = new Map();          // who|key -> time of the last failed attempt
+setInterval(() => { const old = Date.now() - 2 * 3600000; for (const [k, a] of attempts) if (a.at < old) attempts.delete(k); }, 600000).unref();
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const quizNeed = n => Math.ceil(n * QUIZ_PASS / 100);
+const passToken = key => { const p = 'pass.' + key + '.' + Date.now(); return p + '.' + hmac(p); };
+function readPassToken(t) {
+  const m = String(t || '').match(/^(pass\.([md]\d{1,2})\.(\d{10,15}))\.([a-f0-9]{64})$/);
+  if (!m || !safeEq(m[4], hmac(m[1])) || !FREE_QUIZ.includes(m[2])) return null;
+  return m[2];
+}
+function recordPass(u, key) {
+  if (key[0] === 'm') { const id = +key.slice(1); if (!u.progress.done.includes(id)) u.progress.done = [...u.progress.done, id].sort((a, b) => a - b); }
+  else if (!u.progress.deepDone.includes(key)) u.progress.deepDone = [...u.progress.deepDone, key];
+  (u.quizPasses ||= {})[key] ||= new Date().toISOString();
+}
+const quizKeyOk = key => /^(m\d{1,2}|d\d)$/.test(key) && !!loadQuizBank()[key];
+async function handleQuizStart(req, res, u) {
+  let p; try { p = await readBody(req, 2048); } catch (e) { return send(res, 400, { error: e.message }); }
+  const key = String(p.lesson || ''), lang = QLANGS.includes(p.lang) ? p.lang : 'en';
+  if (!quizKeyOk(key)) return send(res, 404, { error: 'No quiz for this lesson.' });
+  if (!FREE_QUIZ.includes(key) && !isPaid(u)) return send(res, 403, { error: 'This quiz comes with the full course.' });
+  const who = u ? u.email : 'ip:' + ipOf(req), wk = who + '|' + key;
+  if (!rate('quiz:' + wk, 25, 3600000)) return send(res, 429, { error: 'Too many tries for this quiz. Take a break and come back in an hour.' });
+  const wait = (failedAt.get(wk) || 0) + QUIZ_WAIT_MS - Date.now();
+  if (wait > 0) return send(res, 429, { error: 'Review the lesson for a moment, then try a new set.', retryIn: Math.ceil(wait / 1000) });
+  const pool = loadQuizBank()[key], prev = new Set(lastSet.get(wk) || []);
+  // Fresh questions first: anything shown in the previous attempt goes to the back of the queue.
+  const picked = [...shuffle(pool.filter(q => !prev.has(q.id))), ...shuffle(pool.filter(q => prev.has(q.id)))].slice(0, Math.min(pool.length, QUIZ_SIZE[key[0]]));
+  const items = picked.map(q => ({ id: q.id, order: shuffle(q.en.opts.map((_, i) => i)) }));
+  lastSet.set(wk, items.map(x => x.id));
+  const attemptId = crypto.randomBytes(12).toString('hex');
+  attempts.set(attemptId, { who, key, items, lang, at: Date.now() });
+  const byId = Object.fromEntries(pool.map(q => [q.id, q]));
+  return send(res, 200, { attemptId, need: quizNeed(items.length), passPercent: QUIZ_PASS, passed: !!u?.quizPasses?.[key] || (key[0] === 'm' ? !!u?.progress.done.includes(+key.slice(1)) : !!u?.progress.deepDone.includes(key)),
+    questions: items.map(x => { const t = byId[x.id][lang] || byId[x.id].en; return { q: t.q, opts: x.order.map(i => t.opts[i]) }; }) });
+}
+async function handleQuizSubmit(req, res, u) {
+  let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+  const a = attempts.get(String(p.attemptId || ''));
+  const who = u ? u.email : 'ip:' + ipOf(req);
+  if (!a || a.who !== who) return send(res, 410, { error: 'This quiz has expired. Start a new set.' });
+  attempts.delete(String(p.attemptId));        // one submission per attempt
+  const ans = Array.isArray(p.answers) ? p.answers : [];
+  const byId = Object.fromEntries(loadQuizBank()[a.key].map(q => [q.id, q]));
+  const results = a.items.map((x, i) => {
+    const q = byId[x.id], ok = Number.isInteger(ans[i]) && x.order[ans[i]] === q.a;
+    return { ok, why: ok ? (q[a.lang] || q.en).why : null };     // a wrong answer never reveals the right one
+  });
+  const score = results.filter(r => r.ok).length, need = quizNeed(a.items.length), pass = score >= need, wk = who + '|' + a.key;
+  stat(pass ? 'quizPass' : 'quizFail');
+  const out = { score, total: a.items.length, need, pass, results };
+  if (pass) {
+    failedAt.delete(wk);
+    if (u) { recordPass(u, a.key); save(); out.progress = u.progress; }
+    else out.passToken = passToken(a.key);
+  } else { failedAt.set(wk, Date.now()); out.retryIn = QUIZ_WAIT_MS / 1000; }
+  return send(res, 200, out);
 }
 
 // ---------- payments (Razorpay) ----------
@@ -614,7 +684,7 @@ async function handleAdmin(req, res, pathname) {
 const routes = {
   'POST /api/ai': handleAI, 'POST /api/auth/request': handleOtpRequest, 'POST /api/auth/verify': handleOtpVerify,
   'POST /api/progress': handleProgress, 'POST /api/checkout': handleCheckout, 'POST /api/checkout/verify': handleCheckoutVerify,
-  'POST /api/razorpay/webhook': handleWebhook, 'POST /api/certificate': handleCertificate, 'POST /api/feedback': handleFeedback,
+  'POST /api/razorpay/webhook': handleWebhook, 'POST /api/quiz/start': handleQuizStart, 'POST /api/quiz/submit': handleQuizSubmit, 'POST /api/certificate': handleCertificate, 'POST /api/feedback': handleFeedback,
 };
 
 // ---------- start-up checks ----------

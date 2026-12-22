@@ -90,34 +90,12 @@
   function renderQuiz(m) {
     const box = document.createElement('section'); box.className = 'quiz';
     box.innerHTML = `<h3>${GM.t('checkTitle')}</h3>`;
-    let answered = 0, right = 0;
-    m.quiz.forEach((q, qi) => {
-      const qEl = document.createElement('div'); qEl.className = 'q';
-      qEl.innerHTML = `<p>${qi + 1}. ${q.q}</p>`;
-      const why = document.createElement('div'); why.className = 'why'; why.setAttribute('aria-live', 'polite');
-      q.opts.forEach((o, oi) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.textContent = o;
-        b.onclick = () => {
-          if (qEl.dataset.done) return;
-          qEl.dataset.done = 1; answered++;
-          qEl.querySelectorAll('.opt')[q.a].classList.add('right');
-          if (oi === q.a) right++; else b.classList.add('wrong');
-          why.textContent = (oi === q.a ? GM.t('correct') : GM.t('notQuite')) + q.why;
-          if (answered === m.quiz.length) finish();
-        };
-        qEl.appendChild(b);
-      });
-      qEl.appendChild(why); box.appendChild(qEl);
-    });
-    const result = document.createElement('p'); result.setAttribute('aria-live', 'polite'); box.appendChild(result);
-    function finish() {
+    GM.quiz(box, 'm' + m.id, { onPass: r => {
       markDone(m.id); renderChrome(m.id, 'course');
-      result.innerHTML = `<b>${GM.t('scored', right, m.quiz.length)}</b> ${GM.t('lessonDone', m.id)}`;
       const nm = GM.MODULES.find(x => x.id === m.id + 1);
-      GM.friend.say(right === m.quiz.length ? `Full marks. You've completed **${m.title}**.` : `${right} of ${m.quiz.length}, well done. Read the explanations on the ones you missed; they matter more than the score.`,
+      GM.friend.say(r.score === r.total ? `Full marks. You've completed **${m.title}**.` : `${r.score} of ${r.total}: you passed **${m.title}**.`,
         nm ? { actions: [{ label: `Start module ${nm.id}`, run: () => { location.hash = 'm' + nm.id; } }] } : {});
-
-    }
+    } });
     return box;
   }
 

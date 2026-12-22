@@ -7,3 +7,6 @@ tools/.exhausted.json
 *.wav
 *.bak
 __pycache__/
+
+# Quiz questions and answers: never in the public repository. Deploy this file separately.
+content/quiz-bank.json

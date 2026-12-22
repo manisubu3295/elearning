@@ -11,7 +11,7 @@ GM.PAID_PLAN = 'full';
 const SYNC_KEYS = ['done', 'deepDone'];
 GM.store = {
   get(k, d) { try { const v = localStorage.getItem('gm_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { localStorage.setItem('gm_' + k, JSON.stringify(v)); if (SYNC_KEYS.includes(k)) GM.syncProgress(); },
+  set(k, v) { localStorage.setItem('gm_' + k, JSON.stringify(v)); },
 };
 
 GM.me = { email: null, plan: 'trial' };
@@ -30,19 +30,21 @@ const api = async (url, body) => {
 };
 GM.api = api;
 
-// Merge server progress into this device, then push anything only this device has.
-const mergeProgress = (p) => {
+// Signed in: the server's record is the truth. A lesson counts only when its quiz was passed on
+// the server, so this device simply mirrors that record. Free-lesson passes made before signing
+// in are handed over as signed tokens.
+GM.applyServerProgress = (p) => {
   if (!p) return;
-  for (const k of SYNC_KEYS) {
-    const local = GM.store.get(k, []), merged = [...new Set([...(p[k] || []), ...local])];
-    localStorage.setItem('gm_' + k, JSON.stringify(merged));
-  }
+  for (const k of SYNC_KEYS) localStorage.setItem('gm_' + k, JSON.stringify(p[k] || []));
 };
+const mergeProgress = GM.applyServerProgress;
 let syncT = null;
 GM.syncProgress = () => {
   if (!GM.me?.email) return;
+  const tokens = GM.store.get('passTokens', []);
+  if (!tokens.length) return;
   clearTimeout(syncT);
-  syncT = setTimeout(() => api('/api/progress', { done: GM.store.get('done', []), deepDone: GM.store.get('deepDone', []) }).catch(() => {}), 600);
+  syncT = setTimeout(() => api('/api/progress', { passTokens: tokens }).then(r => { localStorage.removeItem('gm_passTokens'); GM.applyServerProgress(r.progress); GM.onProgress?.(); }).catch(() => {}), 300);
 };
 
 GM.config = null;
@@ -123,7 +125,7 @@ GM.signIn = () => new Promise(resolve => {
   };
   setTimeout(() => inE.focus(), 30);
 });
-GM.signOut = async () => { await api('/api/auth/logout', {}).catch(() => {}); ['done', 'deepDone', 'steps', 'projects', 'certName'].forEach(k => localStorage.removeItem('gm_' + k)); location.reload(); };
+GM.signOut = async () => { await api('/api/auth/logout', {}).catch(() => {}); ['done', 'deepDone', 'steps', 'projects', 'certName', 'passTokens'].forEach(k => localStorage.removeItem('gm_' + k)); location.reload(); };
 
 /* ---------- checkout ---------- */
 const loadRazorpay = () => new Promise((res, rej) => {

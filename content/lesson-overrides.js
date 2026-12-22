@@ -53,11 +53,7 @@ if (m5) {
 <div class="analogy"><b>Like a tailor.</b> "Make me a shirt" gets any shirt. "Size 40, cotton, for a wedding, no pocket" gets <em>your</em> shirt.</div>
 <h2>Why Limits matter most</h2>
 <p>Without limits, AI writes too much and fills gaps with guesses. "Do not guess. If you are not sure, say so." is the most useful line you will ever add.</p>`;
-  m5.quiz = [
-    { q: 'What are the three parts of a good prompt?', opts: ['Hello, Question, Thanks', 'Role, Task, Limits', 'Short, Long, Medium'], a: 1, why: 'Role (who to be), Task (what to do, with details) and Limits (what not to do).' },
-    { q: 'The AI added a fee you never gave it. What was missing?', opts: ['A Limit like "Do not guess any fee"', 'A longer Role', 'Nothing, this is normal'], a: 0, why: 'Limits stop the AI from filling gaps with guesses.' },
-    { q: '"You are a friendly class teacher." Which part is this?', opts: ['Task', 'Limits', 'Role'], a: 2, why: 'It tells the AI who to be: the Role.' },
-  ];
+  m5.quiz = [];
 }
 if (GM.EXTRA?.[5]) GM.EXTRA[5].project = { title: 'Your first Role-Task-Limits prompt', brief: 'Write a prompt for a real job you have this week. Friend will check each part.',
   fields: [{ id: 'r', label: 'Role: who should AI be?', ph: 'You are…' }, { id: 't', label: 'Task: what exactly should it do? Add the details.', ph: 'Write / plan / explain… for… with these facts…', long: true }, { id: 'l', label: 'Limits: what must it NOT do?', ph: 'Under 80 words. Do not guess. Do not…' }],

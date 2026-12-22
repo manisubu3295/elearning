@@ -31,11 +31,7 @@ GM.DEEP = [
     { t: 'say', big: 'One idea runs through it all.', text: 'From ELIZA to ChatGPT, the big change was not magic. It was more data, faster chips, and a better design for guessing the next word.' },
     { t: 'scene', clip: 'c-skyline', line: 'You are learning AI at the most exciting moment in its 75-year story.' },
   ],
-  quiz: [
-    { q: 'Who first asked "Can machines think?" in 1950?', opts: ['Alan Turing', 'Steve Jobs', 'Elon Musk'], a: 0, why: 'Alan Turing asked it in 1950 and proposed the Turing test.' },
-    { q: 'What does the "T" in ChatGPT stand for?', opts: ['Talk', 'Transformer', 'Tamil'], a: 1, why: 'GPT = Generative Pre-trained Transformer. The Transformer design came from Google researchers in 2017.' },
-    { q: 'When did ChatGPT launch to the public?', opts: ['1997', '2012', '2022'], a: 2, why: 'November 2022. It reached about 100 million users in two months.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd1', title: 'The meter is always running', sub: 'Why AI has token limits, and why "unlimited" can\'t last', clip: 'c-night', mins: 6,
@@ -59,11 +55,7 @@ GM.DEEP = [
     { t: 'note', text: 'The cost per token keeps falling as chips and software improve. But usage is growing even faster, so the total bill keeps rising.' },
     { t: 'scene', clip: 'c-skyline', line: 'Unlimited AI is like unlimited taxi rides for a fixed fee. Someone still pays for the fuel.' },
   ],
-  quiz: [
-    { q: 'Why does output usually cost more than input?', opts: ['Output words are longer', 'The AI writes one token at a time, running the whole model for each one', 'Companies just choose to'], a: 1, why: 'Your prompt is read in one parallel pass. The answer is generated token by token, and each one needs a full pass through the model.' },
-    { q: 'Your 40th message in one long chat is expensive because…', opts: ['The AI gets tired', 'The whole conversation is re-sent with it', 'Old messages are deleted'], a: 1, why: 'The model has no memory, so the app re-sends the history every time. Long chats grow the bill with every message.' },
-    { q: 'Which is NOT a real reason for usage limits?', opts: ['Scarce, expensive GPUs', 'Electricity and cooling', 'AI needs to rest overnight'], a: 2, why: 'The limits are about compute, power, fair sharing and cost, not rest.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd2', title: 'Say more with fewer words', sub: 'Token-efficient prompting, and the truth about "caveman" prompts', clip: 'c-glitter', mins: 8,
@@ -87,11 +79,7 @@ GM.DEEP = [
     { t: 'note', warn: true, text: 'Too short backfires. A vague prompt gets a wrong answer, and you send it again. The most expensive tokens are the ones you send twice.' },
     { t: 'scene', clip: 'c-gold', line: 'Efficient is not short. Efficient is exactly enough.' },
   ],
-  quiz: [
-    { q: 'Where do most wasted tokens come from?', opts: ['Saying "please"', 'Long chats, pasted documents and over-long answers', 'Using capital letters'], a: 1, why: 'Politeness costs a handful of tokens. Re-sent history, big pastes and rambling answers cost thousands.' },
-    { q: 'What did independent tests find about "caveman" prompting?', opts: ['It saves about 75%', 'It saves a modest 8–14%', 'It makes answers wrong'], a: 1, why: 'The savings were real but much smaller than claimed, with no measurable drop in quality on coding tasks.' },
-    { q: 'The single most effective token-saving habit is…', opts: ['Capping the length and format of the answer', 'Removing all punctuation', 'Writing in all capitals'], a: 0, why: 'Output tokens cost the most, so telling the AI exactly how long and in what shape to answer saves the most.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd3', title: 'How the professionals prompt', sub: 'The named techniques AI teams actually use', clip: 'c-exec', mins: 7,
@@ -114,11 +102,7 @@ GM.DEEP = [
     { t: 'lab', make: 'fewShotLab' },
     { t: 'scene', clip: 'c-office', line: 'Good prompts are like good briefs to a colleague: who, what, an example, and when to stop.' },
   ],
-  quiz: [
-    { q: 'You want ten product descriptions in exactly your brand\'s style. Best technique?', opts: ['Zero-shot', 'Few-shot: show two of your best descriptions first', 'Chain of thought'], a: 1, why: 'Examples teach style, tone and length better than any description of them.' },
-    { q: 'An AI keeps inventing details about your company policy. What helps most?', opts: ['Grounding: paste the policy and say "answer only from this"', 'Ask more politely', 'Use capital letters'], a: 0, why: 'Grounding the model in the real source text sharply reduces made-up answers.' },
-    { q: 'Chain of thought ("think step by step") is best for…', opts: ['Every single question', 'Maths, logic and multi-step problems', 'Short greetings'], a: 1, why: 'It improves reasoning on hard problems but costs more tokens, so save it for tasks that need it.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd4', title: 'Big brain, small brain', sub: 'LLMs, SLMs, and why the world needs both', clip: 'c-library2', mins: 6,
@@ -132,11 +116,7 @@ GM.DEEP = [
     { t: 'say', big: 'Why do small models exist at all?', text: 'Privacy: your data never leaves the phone. Speed: no round trip to a server. Cost: no bill per question. And they work in a lift, a village or a flight.' },
     { t: 'scene', clip: 'c-phone-hands', line: 'The future is a team: a small model in your pocket, calling a big one when the job gets hard.' },
   ],
-  quiz: [
-    { q: 'Your bank wants an assistant that reads SMS on your phone without sending them anywhere. Best fit?', opts: ['A small model on the phone', 'The largest cloud model', 'Neither can do it'], a: 0, why: 'On-device small models keep private data on the phone and work offline.' },
-    { q: 'What are "parameters"?', opts: ['The rules you type in', 'The learned internal settings of the model', 'The number of users'], a: 1, why: 'Parameters are the billions of values tuned during training. They store what the model learned.' },
-    { q: 'Is a bigger model always better?', opts: ['Yes, always', 'No. Smaller, well-trained models can match bigger ones on many tasks, and are cheaper and faster', 'Size does not matter at all'], a: 1, why: 'Size helps with broad knowledge and hard reasoning, but training data quality and the task matter a lot.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd5', title: 'The hardware wall', sub: 'What it really takes to build and run an AI model', clip: 'c-tower', mins: 7,
@@ -156,11 +136,7 @@ GM.DEEP = [
     { t: 'compare', left: ['Running a model', 'Inference', 'A small model runs on a good laptop or phone today.'], right: ['Building a model', 'Training', 'A large model needs a data centre, and a budget only a few companies have.'], caption: 'This is why a handful of companies build the biggest models, while millions of people run small ones.' },
     { t: 'scene', clip: 'c-skyline', line: 'Software feels weightless. AI is made of silicon, electricity and steel.' },
   ],
-  quiz: [
-    { q: 'Roughly how much memory does a 7-billion-parameter model need at 16-bit?', opts: ['About 1.4 GB', 'About 14 GB, plus working space', 'About 1,400 GB'], a: 1, why: 'About 2 GB per billion parameters: 7 × 2 = 14 GB, plus around 20% while running.' },
-    { q: 'What does quantization do?', opts: ['Makes the model smarter', 'Stores each parameter with fewer bits so the model is smaller', 'Adds more parameters'], a: 1, why: 'Like JPEG for photos: much smaller, slightly less precise.' },
-    { q: 'Why do only a few companies build the largest models?', opts: ['It is illegal for others', 'Training needs thousands of GPUs, huge power and huge data', 'Nobody else is interested'], a: 1, why: 'Training at that scale is a wall of hardware, energy and data costs.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd6', title: 'Make AI work for you', sub: 'Build AI agents, automate boring work and make videos, with no code', clip: 'c-office', mins: 9,
@@ -206,11 +182,7 @@ GM.DEEP = [
     { t: 'note', warn: true, text: 'Safety: start every agent with "Ask me before sending, paying or deleting anything". Never give an AI tool your bank password, card PIN or OTP.' },
     { t: 'scene', clip: 'c-typing', line: 'Start small. Pick one boring job and automate it this week.' },
   ],
-  quiz: [
-    { q: 'What makes an AI agent different from a chatbot?', opts: ['It is always free', 'It works in steps and can use tools to finish a job', 'It never makes mistakes'], a: 1, why: 'Agents plan, use tools like email or sheets, and check results. They can still make mistakes, so give them a "check with me" rule.' },
-    { q: 'An automation has a trigger, an AI step and…', opts: ['An action', 'A password', 'A temperature'], a: 0, why: 'Trigger (something happens) → AI step (read, write or decide) → action (save, send or remind).' },
-    { q: 'Your shop agent wants to give a customer a refund. What should your instructions say?', opts: ['Do it quickly', 'Ask me first before any refund, discount or payment', 'Ignore the customer'], a: 1, why: 'Money, deleting and sending are the actions that should always wait for your OK.' },
-  ],
+  quiz: [],
 },
 {
   id: 'd7', title: 'Your future with AI', sub: 'How AI changes the world for good, and the new careers it brings', clip: 'c-skyline', mins: 7,
@@ -245,11 +217,7 @@ GM.DEEP = [
     { t: 'say', big: 'AI will not replace you. People who use AI well will move ahead.', text: 'You now know what most people do not: AI guesses the next word, it can be confidently wrong, and clear Role, Task, Limits gets great results. That knowledge is your edge.' },
     { t: 'scene', clip: 'c-gold', line: 'You started by learning that AI guesses the next word. Now you know how to make it work for you. Congratulations.' },
   ],
-  quiz: [
-    { q: 'When the internet arrived, what happened to work?', opts: ['All jobs disappeared', 'Some jobs changed and many new kinds of jobs appeared', 'Nothing changed'], a: 1, why: 'Web designers, digital marketers, online sellers and app developers did not exist before. AI is following the same pattern.' },
-    { q: 'Which is the biggest career change from AI for most people?', opts: ['Everyone becomes a programmer', 'Their own job, done faster and better with AI as a helper', 'Nobody needs to work'], a: 1, why: 'Most people will keep their profession and add AI skills to it.' },
-    { q: 'Which of these should stay with a human?', opts: ['Drafting a first version', 'Final decisions and responsibility', 'Making a summary'], a: 1, why: 'AI can draft and summarise. People decide and take responsibility.' },
-  ],
+  quiz: [],
 },
 ];
 
@@ -529,17 +497,7 @@ GM.renderDeep = (ch, { locked, onDone } = {}) => {
     wrap.querySelector('.locked-view button').onclick = () => GM.startCheckout(GM.PAID_PLAN);
   } else {
     const qz = h(`<section class="beat quiz" id="${ch.id}-quiz"><h3>${GM.t('quickCheck')}</h3></section>`);
-    let answered = 0;
-    ch.quiz.forEach((q, qi) => {
-      const qEl = h(`<div class="q"><p>${qi + 1}. ${esc(q.q)}</p></div>`); const why = h('<div class="why" aria-live="polite"></div>');
-      q.opts.forEach((o, oi) => { const b = h(`<button type="button" class="opt">${esc(o)}</button>`); b.onclick = () => {
-        if (qEl.dataset.done) return; qEl.dataset.done = 1; answered++;
-        qEl.querySelectorAll('.opt')[q.a].classList.add('right'); if (oi !== q.a) b.classList.add('wrong');
-        why.textContent = (oi === q.a ? 'Correct. ' : 'Not quite. ') + q.why;
-        if (answered === ch.quiz.length) onDone && onDone();
-      }; qEl.appendChild(b); });
-      qEl.appendChild(why); qz.appendChild(qEl);
-    });
+    GM.quiz(qz, ch.id, { onPass: () => onDone && onDone() });
     wrap.appendChild(qz);
   }
   // Reveal beats as they scroll in; play scene footage only while visible.

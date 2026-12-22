@@ -1048,3 +1048,19 @@ html.hi body, html.zh body { line-height: 1.75; }
 .cert-view > *, .cert-panel > * { min-width: 0; }
 .cert-view canvas { max-width: 100%; height: auto; }
 @media (max-width: 360px) { .cert-share { grid-template-columns: 1fr; } }
+/* Server-graded quiz */
+.qz { display: grid; gap: 1rem; }
+.qz .q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.qz .q legend { font-weight: 600; margin-bottom: .5rem; padding: 0; }
+.qz .opt.picked { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: #EEF3F2; }
+.qz .opt.right { border-color: #2E7D5B; background: #E6F4EC; }
+.qz .opt.wrong { border-color: #B3412E; background: #FBEAE6; }
+.qz .q.is-wrong .why { color: #8A3324; }
+.qz-note { color: var(--muted, #5A6B69); margin: 0; }
+.qz-note.small { font-size: .85rem; }
+.qz-note.err { color: #8A3324; }
+.qz-passed { margin: 0; color: #2E7D5B; font-weight: 600; }
+.qz-foot { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+.qz-result { margin: 0; flex-basis: 100%; }
+.qz-result.pass b { color: #2E7D5B; }
+.qz-result.fail b { color: #8A3324; }

@@ -42,11 +42,7 @@ GM.MODULES = [
 <h2>Where "learning" comes in</h2>
 <p>Before you ever use it, the model is <b>trained</b>: shown huge amounts of text with words hidden, asked to guess them, and nudged every time it's wrong. After trillions of these tiny corrections, its guesses become uncannily good. Then people rate its answers to teach it to be helpful and polite. That's the "training" you hear about in the news.</p>
 <p>Once training ends, the model's knowledge is frozen. It doesn't learn from your chat unless the company builds that in separately.</p>`,
-  quiz: [
-    { q: 'When a chatbot writes a reply, what is it actually doing?', opts: ['Searching the internet for the answer', 'Predicting one likely next word at a time', 'Copying a stored answer from a database'], a: 1, why: 'Every reply is built word by word from predictions.' },
-    { q: 'Why can AI give a confident answer that is wrong?', opts: ['It is lying on purpose', 'A likely-sounding sentence is not the same as a true one', 'Its internet connection was slow'], a: 1, why: 'It optimises for what sounds likely, not for what is verified.' },
-    { q: 'What changes the AI\'s guesses the most?', opts: ['The words you give it', 'How fast you type', 'The time of day'], a: 0, why: 'Your prompt is the starting text every guess builds on.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 2 */
 {
@@ -77,10 +73,7 @@ GM.MODULES = [
   <tr><td>Same page in Tamil</td><td>often 2–4× more</td></tr>
 </table>
 <p>You don't need to count tokens day to day. Just remember: <b>shorter, clearer prompts are cheaper and often better</b>, and if a very long document gets a weak answer, the AI may be at the edge of what it can hold.</p>`,
-  quiz: [
-    { q: 'What is a token?', opts: ['A password for the AI', 'A chunk of text the AI reads, often part of a word', 'A payment coin'], a: 1, why: 'Tokens are the units AI reads and writes in.' },
-    { q: 'Why can a Tamil message use more tokens than the same message in English?', opts: ['Tamil is a longer language', 'Most AI learned mainly from English, so other scripts split into more pieces', 'AI charges more for some languages on purpose'], a: 1, why: 'Token splitting is learned from training data, which is mostly English.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 3 */
 {
@@ -110,10 +103,7 @@ GM.MODULES = [
   <li>For ideas: <i>"Give me 10 unusual, surprising options. Don't repeat common ones."</i></li>
   <li>If you don't like an answer, <b>regenerate it</b>. You're simply rolling the dice again.</li>
 </ul>`,
-  quiz: [
-    { q: 'You want AI to fill out a form accurately. Which temperature?', opts: ['Low', 'High', 'It does not matter'], a: 0, why: 'Low temperature keeps it on the most likely, predictable path.' },
-    { q: 'You asked twice and got two different answers. What happened?', opts: ['The AI is broken', 'It picked different words from its likely options', 'Someone changed the AI between your questions'], a: 1, why: 'At normal temperatures, the AI samples among likely words.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 4 */
 {
@@ -144,10 +134,7 @@ GM.MODULES = [
   <li><b>Give it the facts:</b> paste the source and say <i>"Answer only from this text."</i></li>
   <li><b>Ask for its confidence:</b> <i>"Which parts of this answer are you least sure about?"</i></li>
 </ol>`,
-  quiz: [
-    { q: 'An AI gives you a book title, author and year. What should you assume?', opts: ['It is definitely real', 'It may be invented; check before using it', 'AI never makes up books'], a: 1, why: 'Specific references are a classic hallucination zone.' },
-    { q: 'Which instruction helps reduce hallucinations?', opts: ['"Be as creative as possible"', '"If you are not sure, say you don\'t know"', '"Answer in one word"'], a: 1, why: 'Giving it an honest way out reduces confident guessing.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 5 */
 {
@@ -176,10 +163,7 @@ GM.MODULES = [
   <li><b>Show an example.</b> "Here's a message I liked, write in this style: …" An example beats a paragraph of description.</li>
   <li><b>Let it ask you.</b> End with "Before you start, ask me any questions you need." It will find the gaps for you.</li>
 </ul>`,
-  quiz: [
-    { q: 'What does the "C" in RTCF stand for?', opts: ['Creativity', 'Context', 'Confirm'], a: 1, why: 'Context is the background the AI needs to tailor the answer.' },
-    { q: 'Your answer came back too long and formal. Which ingredient was probably missing?', opts: ['Role', 'Format', 'Task'], a: 1, why: 'Format covers length, tone and structure.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 6 */
 {
@@ -207,11 +191,7 @@ GM.MODULES = [
   <li><b>Say "answer only from the text above"</b> when accuracy matters.</li>
   <li><b>Don't paste private data</b> (Aadhaar, bank details, passwords) into public AI tools. Module 12 covers this.</li>
 </ul>`,
-  quiz: [
-    { q: 'Why does AI "forget" something you said much earlier in a very long chat?', opts: ['It got bored', 'It only reads what fits in its context window, and attends less to the middle', 'It deletes old messages to save money'], a: 1, why: 'The context window has limits, and long chats dilute attention.' },
-    { q: 'What is a context window?', opts: ['The size of your phone screen', 'How much text the AI can see at one time, like the space on a desk', 'A window that opens AI apps'], a: 1, why: 'It is the AI\'s working space. When a chat is bigger than it, the oldest parts drop out of view.' },
-    { q: 'What is the most reliable way to get accurate answers about your company\'s policy?', opts: ['Ask the AI what the policy is', 'Paste the policy and ask it to answer only from that text', 'Use high temperature'], a: 1, why: 'Grounding it in your own text removes the need to guess.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 7 */
 {
@@ -251,12 +231,7 @@ GM.MODULES = [
 
 <h2>When AI has web search</h2>
 <p>Some assistants can search the web and show sources. That helps, but still <b>click the source</b>: AI sometimes summarises a page incorrectly or cites a page that doesn't say what it claims.</p>`,
-  quiz: [
-    { q: 'An AI tells you a medicine dose. What is the right move?', opts: ['Follow it, AI is very accurate', 'Check with a doctor, pharmacist or official label', 'Ask a different AI and follow that'], a: 1, why: 'High-stakes facts need an original, authoritative source.' },
-    { q: 'In the SPOT check, which claims do you check first?', opts: ['The ones that would hurt the most if wrong', 'The longest sentences', 'Only the first line'], a: 0, why: 'Prioritise by the cost of being wrong.' },
-    { q: 'Which job is "red": do not depend on AI for it?', opts: ['Writing a leave letter', 'Deciding whether to stop a medicine', 'Getting 10 name ideas for a shop'], a: 1, why: 'Health decisions need a doctor. Drafts and ideas are green.' },
-    { q: 'You have a brand-new invention idea. How can AI help?', opts: ['AI can prove it will work', 'AI can suggest and improve ideas, but real tests and customers decide', 'AI cannot talk about new ideas at all'], a: 1, why: 'AI mixes what it has read into new suggestions. Only the real world can show if a new idea works.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 8 */
 {
@@ -281,9 +256,7 @@ GM.MODULES = [
 [[LAB]]
 
 <div class="warn"><b>Before you hit send:</b> read every AI-written message yourself. You're responsible for it, and people can often tell when a message wasn't written by you. Add one personal line.</div>`,
-  quiz: [
-    { q: 'What makes an everyday AI request work well?', opts: ['Keeping it as short as possible', 'Giving your real situation and what you want the result to be', 'Using English only'], a: 1, why: 'Specific situations produce specific, useful drafts.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 9 */
 {
@@ -308,10 +281,7 @@ GM.MODULES = [
 [[LAB]]
 
 <p>Try to break your own assistant: ask it something outside its rules, ask for a discount, ask in another language. Every time it slips, tighten the instructions. That loop of test, spot the slip and fix the rule is exactly what professionals do.</p>`,
-  quiz: [
-    { q: 'What is a system instruction?', opts: ['A computer error message', 'Standing rules the AI follows in every message', 'A one-time question'], a: 1, why: 'It sets identity, knowledge, behaviour and limits up front.' },
-    { q: 'Your shop assistant bot promised a customer a discount. What should you add?', opts: ['A boundary rule', 'A higher temperature', 'More emojis'], a: 0, why: 'Boundaries tell the AI what it must never do.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 10 */
 {
@@ -334,10 +304,7 @@ GM.MODULES = [
 <div class="warn"><b>Same rules apply.</b> AI can misread numbers in blurry photos and guess at things it can't see clearly. For money, health and legal documents, check the numbers it reads against the original. And blur or crop out personal details before uploading.</div>
 
 [[LAB]]`,
-  quiz: [
-    { q: 'How does AI "see" a photo?', opts: ['It turns image patches into tokens and predicts a description', 'A human looks at it', 'It searches Google Images'], a: 0, why: 'Images are converted into tokens the same model can process.' },
-    { q: 'AI read ₹8,540 from a blurry bill photo. What should you do?', opts: ['Trust it', 'Check the number against the original bill', 'Upload it again until it says a lower number'], a: 1, why: 'Vision models can misread digits, so verify the figures that matter.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 11 */
 {
@@ -365,9 +332,7 @@ GM.MODULES = [
   <li>Save the prompts that work in a note on your phone. That's your personal prompt library.</li>
   <li>After a week, measure: how many minutes did it save? Then add the next task.</li>
 </ol>`,
-  quiz: [
-    { q: 'Which task is best for "Let AI draft"?', opts: ['Final approval of a loan', 'Writing a product description', 'Firing an employee'], a: 1, why: 'Repeatable writing work is the sweet spot for drafts.' },
-  ],
+  quiz: [],
 },
 /* ---------------------------------------------------------------- 12 */
 {
@@ -392,11 +357,7 @@ GM.MODULES = [
 
 <h2>What you've learned</h2>
 <p>You started with a guessing machine and finished able to explain tokens, temperature and hallucinations, write RTCF prompts, ground AI in your own documents, verify its claims, build assistants, use it on images, and apply it safely at work. That's more practical AI understanding than most people have.</p>`,
-  quiz: [
-    { q: 'Why can AI answers be biased?', opts: ['Programmers add bias on purpose', 'It learned patterns from human text, which contains bias', 'AI has personal opinions'], a: 1, why: 'Bias comes from patterns in training data.' },
-    { q: 'Which of these is safe to paste into a public AI tool?', opts: ['Your bank account number', 'A draft notice for your apartment association', 'A friend\'s medical report'], a: 1, why: 'Keep personal and others\' sensitive data out.' },
-    { q: 'You got a voice message from a "relative" asking for urgent money. What do you do?', opts: ['Send it quickly', 'Call them back on their known number to confirm', 'Ask AI if it is real'], a: 1, why: 'Verify through a separate channel; voices can be faked.' },
-  ],
+  quiz: [],
   certificate: true,
 },
 ];
