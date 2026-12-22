@@ -152,7 +152,7 @@
     GM.friend.setContext({ module: null, stepLabel: 'Certificate' });
     main.innerHTML = `<p class="mod-meta">${GM.t('certBy')}</p><h1 class="mod-title">${GM.t('certificate')}</h1><div id="cert-body"></div>`;
     const body = main.querySelector('#cert-body');
-    if (GM.me?.cert) { body.appendChild(GM.certificateView(GM.me.cert)); body.appendChild(feedbackForm()); return; }
+    if (GM.me?.cert) { body.appendChild(GM.certificateView(GM.me.cert)); body.insertAdjacentHTML('beforeend', `<p class="dp-note cert-fix">${GM.t('certFix', esc(GM.me.cert.id))}</p>`); body.appendChild(feedbackForm()); return; }
     const missing = GM.MODULES.filter(x => !done().includes(x.id)), dd = GM.store.get('deepDone', []), missingDeep = GM.DEEP.filter(c => !dd.includes(c.id));
     if (GM.plan() !== 'full') {
       body.innerHTML = `<p class="mod-sum">${GM.t('certPlus')}</p><div class="actions"><button class="btn gold" type="button" id="cert-buy">${GM.t('unlock99')}</button></div>`;

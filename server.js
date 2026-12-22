@@ -663,6 +663,20 @@ async function handleAdmin(req, res, pathname) {
     const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' });
     return send(res, 200, { ...u, active: isPaid(u), daysLeft: isPaid(u) ? daysLeft(u) : 0, feedback: db.feedback[email] || null, cert: publicCert(certOf(email)), orders: Object.entries(db.orders).filter(([, o]) => o.email === email).map(([id, o]) => ({ id, ...o })) });
   }
+  // Correct the name on an issued certificate, after the learner asks by email. The ID stays; old names are kept.
+  if (req.method === 'POST' && pathname === '/api/admin/cert-name') {
+    let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+    const key = String(p.cert || '').trim();
+    const c = db.certs[key.toUpperCase()] || certOf(key.toLowerCase());
+    if (!c) return send(res, 404, { error: 'No certificate with this ID or email.' });
+    const name = String(p.name || '').replace(/\s+/g, ' ').trim();
+    if (name.length < 2 || name.length > 60 || /[<>{}]/.test(name)) return send(res, 400, { error: 'Type the full name (2 to 60 letters).' });
+    if (name === c.name) return send(res, 400, { error: 'That is already the name on the certificate.' });
+    (c.nameHistory ||= []).push({ name: c.name, until: new Date().toISOString(), note: cut(p.note, 200) });
+    c.name = name; save();
+    console.log(`[admin] certificate ${c.id} renamed (${cut(p.note, 80)})`);
+    return send(res, 200, { ok: true, id: c.id, email: c.email, name: c.name, previous: c.nameHistory.map(h => h.name) });
+  }
   if (req.method === 'POST' && pathname === '/api/admin/plan') {
     let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
     const email = String(p.email || '').trim().toLowerCase();

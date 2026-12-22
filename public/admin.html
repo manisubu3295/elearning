@@ -138,6 +138,17 @@
         </form>
         <p class="msg" id="pm" role="status"></p>
       </section>
+      <section class="card">
+        <h2>Correct a certificate name</h2>
+        <p>Learners email info@aadhiraiinnovations.com when their name is misspelled. Check the request comes from the email on the certificate, then type the corrected name. The certificate ID and verify link stay the same; the old name is kept in the record.</p>
+        <form class="row" id="cf">
+          <input class="field" id="cid" type="text" maxlength="80" placeholder="Certificate ID (GM-…) or learner email" required>
+          <input class="field" id="cnm" type="text" maxlength="60" placeholder="Corrected full name" required>
+          <input class="field" id="cnote" type="text" maxlength="200" placeholder="Reason (for your records)">
+          <button class="btn gold" type="submit">Correct name</button>
+        </form>
+        <p class="msg" id="cm" role="status"></p>
+      </section>
     </div>
 
     <section class="card"><h2>Recent payments</h2><div class="scroll" id="paid"></div></section>
@@ -254,6 +265,14 @@
     try { const r = await api('/api/admin/plan', { email, plan, months, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
     catch (er) { $('#pm').className = 'msg err'; $('#pm').textContent = er.message; }
   });
+  $('#cf').onsubmit = async e => {
+    e.preventDefault();
+    const cert = $('#cid').value.trim(), name = $('#cnm').value.replace(/\s+/g, ' ').trim();
+    if (!cert || !name) return;
+    if (!confirm(`Change the name on ${cert} to "${name}"?`)) return;
+    try { const r = await api('/api/admin/cert-name', { cert, name, note: $('#cnote').value }); $('#cm').className = 'msg'; $('#cm').textContent = `Done: ${r.id} (${r.email}) now says "${r.name}". Previous: ${r.previous.join(', ')}.`; $('#cf').reset(); }
+    catch (er) { $('#cm').className = 'msg err'; $('#cm').textContent = er.message; }
+  };
   if (token) load().catch(() => { sessionStorage.removeItem('gm_admin'); });
 })();
 </script>
