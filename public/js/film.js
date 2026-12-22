@@ -17,7 +17,8 @@ window.speechSynthesis?.getVoices();
 window.speechSynthesis?.addEventListener?.('voiceschanged', () => {});
 // Recorded narration: Tamil files live in /media/voice/ta/. A film with no recording falls back to the device voice.
 const voiceDir = () => { const L = GM.lang?.() || 'en'; return L === 'en' ? '/media/voice/' : `/media/voice/${L}/`; };
-GM.voiceUrl = key => voiceDir() + key + '.m4a';
+// The recording's length goes in the link, so a re-recorded file is never served from an old browser cache.
+GM.voiceUrl = key => voiceDir() + key + '.m4a?d=' + (timingsCache?.[key]?.duration || 0);
 GM.loadTimings = async () => {
   if (timingsCache) return timingsCache;
   try { timingsCache = await (await fetch(voiceDir() + 'timings.json', { cache: 'no-cache' })).json(); } catch { timingsCache = {}; }
