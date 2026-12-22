@@ -1064,3 +1064,9 @@ html.hi body, html.zh body { line-height: 1.75; }
 .qz-result { margin: 0; flex-basis: 100%; }
 .qz-result.pass b { color: #2E7D5B; }
 .qz-result.fail b { color: #8A3324; }
+
+/* Certificate: the last item in the course menu */
+.cert-link small { display: block; font-size: .72rem; color: var(--muted); margin-top: .1rem; }
+.cert-seal { width: 58px; height: 38px; border-radius: 6px; background: var(--ink, #0f2a2a); position: relative; display: block; }
+.cert-seal::before { content: ''; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid var(--zari); box-shadow: inset 0 0 0 3px var(--ink, #0f2a2a), inset 0 0 0 6px var(--zari); }
+.rail { padding-bottom: 1.5rem; }

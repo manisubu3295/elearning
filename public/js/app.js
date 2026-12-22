@@ -42,7 +42,7 @@
     document.getElementById('prog-bar').style.width = (n / total * 100) + '%';
     document.querySelectorAll('.topbar nav a[data-route]').forEach(a => a.toggleAttribute('aria-current', a.dataset.route === route));
     rail.innerHTML = `${paid ? '' : `<button class="btn gold rail-unlock" type="button" id="rail-unlock">${GM.t('unlockAll')}</button>`}
-      <div class="rail-links"><a href="#library">${GM.t('readyPrompts')}</a><a href="#playbook">${GM.t('notebook')}</a><a href="#certificate">${GM.t('certificate')}</a></div>`;
+      <div class="rail-links"><a href="#library">${GM.t('readyPrompts')}</a><a href="#playbook">${GM.t('notebook')}</a></div>`;
     rail.querySelector('#rail-unlock')?.addEventListener('click', () => GM.startCheckout(GM.PAID_PLAN));
     GM.STAGES.forEach(s => {
       rail.insertAdjacentHTML('beforeend', `<h5>${s.name}</h5>`);
@@ -68,6 +68,15 @@
       b.onclick = () => { location.hash = c.id; rail.classList.remove('open'); };
       rail.appendChild(b);
     });
+    // The certificate closes the menu: it is the last step of the course.
+    rail.insertAdjacentHTML('beforeend', `<h5>${GM.t('finishLine')}</h5>`);
+    const cb = document.createElement('button'); cb.type = 'button';
+    const onCert = route === 'certificate', all = n === total;
+    cb.className = 'mod-link cert-link' + (onCert ? ' active' : '');
+    cb.innerHTML = `<span class="cert-seal" aria-hidden="true"></span><span>${GM.t('certificate')}<small>${GM.t('certSub', n, total)}</small></span>${all ? '<span class="st" aria-label="complete">✓</span>' : '<span></span>'}`;
+    if (onCert) cb.setAttribute('aria-current', 'page');
+    cb.onclick = () => { location.hash = 'certificate'; rail.classList.remove('open'); };
+    rail.appendChild(cb);
   }
 
   function renderDeepChapter(ch) {

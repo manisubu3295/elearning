@@ -28,7 +28,7 @@ GM.L10N['zh'] = {
   plusTitle: '欢迎使用 Plus', plusBody: '所有课程、AI 练习、提示词和证书现已解锁。你的学习进度将保存在你的邮箱中。', startLearning: '开始学习',
   lessons: '课程', readyPrompts: '现成提示词', notebook: '我的笔记', unlockTop: '支付 ₹99 解锁', unlockAll: '所有课程仅需 ₹99', unlock99: '支付 ₹99 解锁',
   watch: '查看', learn: '学习', play: '游玩', tryAI: '与 AI 互动', quiz: '小测验',
-  lessonsDone: (n, t) => `${t} 中已完成 ${n} 课`, lesson: '课程', underHood: '幕后原理',
+  lessonsDone: (n, t) => `${t} 中已完成 ${n} 课`, lesson: '课程', underHood: '幕后原理', finishLine: '结业', certSub: (n, t) => `${t} 个测验已通过 ${n} 个`,
   copyPrompt: '复制此 Prompt', copyPromptSub: '在 ChatGPT、Gemini 或任何 AI 应用中使用。修改 [括号] 中的内容。', promptsEnglish: 'Prompt 使用英文，因为 AI 处理英文的效果最好。',
   readFull: '阅读完整课程', makeYours: '用于你自己的工作（可选）',
   next: '下一步', nextLesson: '下一课', copy: '复制', copied: '已复制',
