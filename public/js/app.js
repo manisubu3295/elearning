@@ -35,6 +35,7 @@
   document.getElementById('unlock-top').onclick = e => { e.preventDefault(); GM.startCheckout(GM.PAID_PLAN); };
 
   function renderChrome(activeId, route) {
+    const activeKey = activeId == null ? null : (typeof activeId === 'number' ? 'm' + activeId : activeId);
     const paid = GM.plan() !== 'trial';
     document.getElementById('unlock-top').hidden = paid;
     const d = done(), total = GM.MODULES.length + GM.DEEP.length, n = d.length + GM.store.get('deepDone', []).length;
@@ -44,29 +45,18 @@
     rail.innerHTML = `${paid ? '' : `<button class="btn gold rail-unlock" type="button" id="rail-unlock">${GM.t('unlockAll')}</button>`}
       <div class="rail-links"><a href="#library">${GM.t('readyPrompts')}</a><a href="#playbook">${GM.t('notebook')}</a></div>`;
     rail.querySelector('#rail-unlock')?.addEventListener('click', () => GM.startCheckout(GM.PAID_PLAN));
-    GM.STAGES.forEach(s => {
-      rail.insertAdjacentHTML('beforeend', `<h5>${s.name}</h5>`);
-      GM.MODULES.filter(m => m.stage === s.id).forEach(m => {
-        const open = GM.canOpen(m.id);
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'mod-link' + (m.id === activeId ? ' active' : '') + (open ? '' : ' locked');
-        b.innerHTML = `<img src="${thumb(m)}" alt="" loading="lazy"><span>${m.title}</span>${d.includes(m.id) ? '<span class="st" aria-label="complete">✓</span>' : open ? '<span></span>' : '<span class="lock" aria-label="locked"></span>'}`;
-        if (m.id === activeId) b.setAttribute('aria-current', 'page');
-        b.onclick = () => { location.hash = 'm' + m.id; rail.classList.remove('open'); };
+    // One path: lessons and deeper chapters in the order they build on each other.
+    GM.PATH.forEach(s => {
+      rail.insertAdjacentHTML('beforeend', `<h5>${GM.stageName(s.stage)}</h5>`);
+      s.items.map(GM.pathItem).filter(Boolean).forEach(it => {
+        const open = GM.canOpenKey(it.key), isOn = it.key === activeKey;
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'mod-link' + (isOn ? ' active' : '') + (open ? '' : ' locked');
+        b.innerHTML = `<img src="${it.thumb}" alt="" loading="lazy"><span>${it.title}</span>${GM.isDoneKey(it.key) ? '<span class="st" aria-label="complete">✓</span>' : open ? '<span></span>' : '<span class="lock" aria-label="locked"></span>'}`;
+        if (isOn) b.setAttribute('aria-current', 'page');
+        b.onclick = () => { location.hash = it.key; rail.classList.remove('open'); };
         rail.appendChild(b);
       });
-    });
-    rail.insertAdjacentHTML('beforeend', `<h5>${GM.t('underHood')}</h5>`);
-    const dd = GM.store.get('deepDone', []);
-    GM.DEEP.forEach((c, i) => {
-      const open = GM.plan() !== 'trial' || i <= 1;
-      const b = document.createElement('button'); b.type = 'button';
-      b.className = 'mod-link' + (activeId === c.id ? ' active' : '') + (open ? '' : ' locked');
-      b.innerHTML = `<img src="/media/video/${c.clip}.jpg" alt="" loading="lazy"><span>${c.title}</span>${dd.includes(c.id) ? '<span class="st" aria-label="complete">✓</span>' : open ? '<span></span>' : '<span class="lock" aria-label="locked"></span>'}`;
-      if (activeId === c.id) b.setAttribute('aria-current', 'page');
-      b.onclick = () => { location.hash = c.id; rail.classList.remove('open'); };
-      rail.appendChild(b);
     });
     // The certificate closes the menu: it is the last step of the course.
     rail.insertAdjacentHTML('beforeend', `<h5>${GM.t('finishLine')}</h5>`);
@@ -77,20 +67,19 @@
     if (onCert) cb.setAttribute('aria-current', 'page');
     cb.onclick = () => { location.hash = 'certificate'; rail.classList.remove('open'); };
     rail.appendChild(cb);
+    rail.insertAdjacentHTML('beforeend', `<a class="rail-help" href="${GM.WHATSAPP}" target="_blank" rel="noopener"><span class="wa-ic" aria-hidden="true"></span>${GM.t('helpWa')}</a>`);
   }
 
   function renderDeepChapter(ch) {
     renderChrome(ch.id, 'course');
-    const i = GM.DEEP.indexOf(ch), locked = GM.plan() === 'trial' && i > 1;
+    const locked = !GM.canOpenKey(ch.id), nx = GM.nextAfter(ch.id);
     main.innerHTML = '';
-    main.appendChild(GM.renderDeep(ch, { locked, onDone: () => {
-      const d = new Set(GM.store.get('deepDone', [])); d.add(ch.id); GM.store.set('deepDone', [...d]); renderChrome(ch.id, 'course');
-      const nx = GM.DEEP[i + 1];
-      if (nx) GM.friend.say(`${GM.t('chapterDone')} **${ch.title}**.`, { actions: [{ label: `${GM.t('next')}: ${nx.title}`, run: () => { location.hash = nx.id; } }] });
+    main.appendChild(GM.renderDeep(ch, { locked, num: GM.lessonNo(ch.id), stage: GM.stageName(GM.pathItem(ch.id).stage), done: GM.isDoneKey(ch.id), onDone: () => {
+      renderChrome(ch.id, 'course');
+      if (nx) GM.friend.say(`${GM.t('chapterDone')} **${ch.title}**.`, { actions: [{ label: `${GM.t('next')}: ${nx.title}`, run: () => { location.hash = nx.key; } }] });
       else GM.friend.say(GM.t('allDoneMsg'), { actions: [{ label: GM.t('getCert'), run: () => { location.hash = 'certificate'; } }] });
     } }));
-    const nx = GM.DEEP[i + 1];
-    if (!locked) main.insertAdjacentHTML('beforeend', `<div class="next-row no-print"><a class="btn big-next" href="#${nx ? nx.id : 'certificate'}">${nx ? `${GM.t('next')}: ${nx.title}` : GM.t('getCert')}</a></div>`);
+    if (!locked) main.insertAdjacentHTML('beforeend', `<div class="next-row no-print"><a class="btn big-next" href="${nx ? nx.href : '#certificate'}">${nx ? `${GM.t('nextLesson')}: ${nx.title}` : GM.t('getCert')}</a></div>`);
     GM.friend.setContext({ module: { id: ch.id, title: ch.title, summary: ch.sub, body: ch.beats.map(b => [b.big, b.text, b.line, (b.items || []).map(x => x.join(': ')).join('. ')].filter(Boolean).join(' ')).join(' ') }, stepLabel: 'Under the hood' });
     GM.friend.trick?.(ch.id);
   }
@@ -101,9 +90,9 @@
     box.innerHTML = `<h3>${GM.t('checkTitle')}</h3>`;
     GM.quiz(box, 'm' + m.id, { onPass: r => {
       markDone(m.id); renderChrome(m.id, 'course');
-      const nm = GM.MODULES.find(x => x.id === m.id + 1);
+      const nx = GM.nextAfter('m' + m.id);
       GM.friend.say(r.score === r.total ? `Full marks. You've completed **${m.title}**.` : `${r.score} of ${r.total}: you passed **${m.title}**.`,
-        nm ? { actions: [{ label: `Start module ${nm.id}`, run: () => { location.hash = 'm' + nm.id; } }] } : {});
+        nx && GM.canOpenKey(nx.key) ? { actions: [{ label: `${GM.t('next')}: ${nx.title}`, run: () => { location.hash = nx.key; } }] } : {});
     } });
     return box;
   }
@@ -147,25 +136,67 @@
     return sec;
   }
 
+  // Final project: the learner's own Role, Task, Limits prompt for real work. It is tried
+  // with the AI and submitted before the certificate can be issued.
+  function finalProject() {
+    const sec = document.createElement('section'); sec.className = 'fp';
+    const saved = GM.store.get('finalDraft', {});
+    sec.innerHTML = `<h2>${GM.t('fpTitle')}</h2><p class="fp-sub">${GM.t('fpSub')}</p>
+      <form novalidate>
+        ${['role', 'task', 'limits'].map(k => `<label class="fp-l" for="fp-${k}"><b class="pk pk-${k}">${GM.t(k)}</b> ${GM.t('fpQ_' + k)}</label><textarea id="fp-${k}" class="field" rows="${k === 'role' ? 2 : 3}" maxlength="${k === 'role' ? 400 : 800}" placeholder="${esc(GM.t('fpPh_' + k))}"></textarea>`).join('')}
+        <div class="actions"><button class="btn" type="button" data-a="try">${GM.t('fpTry')}</button><button class="btn gold" type="submit">${GM.t('fpSubmit')}</button></div>
+        <p class="auth-msg" role="status"></p>
+        <div class="fp-out" hidden><h3>${GM.t('fpResult')}</h3><div class="out"></div></div>
+      </form>`;
+    const f = sec.querySelector('form'), msg = f.querySelector('.auth-msg'), out = f.querySelector('.fp-out'), outBody = out.querySelector('.out');
+    const val = k => f.querySelector('#fp-' + k).value.trim();
+    ['role', 'task', 'limits'].forEach(k => { f.querySelector('#fp-' + k).value = saved[k] || ''; });
+    let result = saved.result || '';
+    if (result) { out.hidden = false; outBody.innerHTML = md(result); }
+    f.addEventListener('input', () => GM.store.set('finalDraft', { role: val('role'), task: val('task'), limits: val('limits'), result }));
+    const words = s => s.split(/\s+/).filter(Boolean).length;
+    const ready = () => { if (words(val('role')) < 3 || words(val('task')) < 6 || words(val('limits')) < 4) { msg.textContent = GM.t('fpNeed'); return false; } return true; };
+    f.querySelector('[data-a=try]').onclick = async function () {
+      if (!ready()) return;
+      this.disabled = true; msg.textContent = ''; out.hidden = false; outBody.innerHTML = '<span class="spinner"></span>';
+      try {
+        const r = await GM.ai({ lab: 'final', temperature: 0.4, maxTokens: 900, system: `You are ${val('role')}`, prompt: `${val('task')}\n\nLimits: ${val('limits')}` });
+        result = r.text; outBody.innerHTML = (r.demo ? '<span class="demo-flag">Demo</span><br>' : '') + md(r.text);
+        GM.store.set('finalDraft', { role: val('role'), task: val('task'), limits: val('limits'), result });
+      } catch (e) { outBody.textContent = e.message; }
+      this.disabled = false;
+    };
+    f.onsubmit = async e => {
+      e.preventDefault(); if (!ready()) return;
+      const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+      try {
+        const r = await GM.api('/api/final-project', { role: val('role'), task: val('task'), limits: val('limits'), result });
+        GM.me.project = r.project; renderCertificate(); GM.friend.say(GM.t('fpThanks'));
+      } catch (er) { msg.textContent = er.message; btn.disabled = false; }
+    };
+    return sec;
+  }
+
   function renderCertificate() {
     renderChrome(null, 'certificate');
     GM.friend.setContext({ module: null, stepLabel: 'Certificate' });
     main.innerHTML = `<p class="mod-meta">${GM.t('certBy')}</p><h1 class="mod-title">${GM.t('certificate')}</h1><div id="cert-body"></div>`;
     const body = main.querySelector('#cert-body');
     if (GM.me?.cert) { body.appendChild(GM.certificateView(GM.me.cert)); body.insertAdjacentHTML('beforeend', `<p class="dp-note cert-fix">${GM.t('certFix', esc(GM.me.cert.id))}</p>`); body.appendChild(feedbackForm()); return; }
-    const missing = GM.MODULES.filter(x => !done().includes(x.id)), dd = GM.store.get('deepDone', []), missingDeep = GM.DEEP.filter(c => !dd.includes(c.id));
+    const left = GM.pathItems().filter(it => !GM.isDoneKey(it.key));
     if (GM.plan() !== 'full') {
       body.innerHTML = `<p class="mod-sum">${GM.t('certPlus')}</p><div class="actions"><button class="btn gold" type="button" id="cert-buy">${GM.t('unlock99')}</button></div>`;
       body.appendChild(sampleCert());
       body.querySelector('#cert-buy').onclick = () => GM.startCheckout(); return;
     }
-    if (missing.length || missingDeep.length) {
-      const total = GM.MODULES.length + GM.DEEP.length, left = missing.length + missingDeep.length;
-      body.innerHTML = `<p class="mod-sum">${GM.t('certLeft', total - left, total)}</p><ul class="cert-todo">${missing.map(x => `<li><a href="#m${x.id}-check"><span>${GM.t('lesson')} ${x.id}: ${esc(x.title)}</span><b>${GM.t('quiz')}</b></a></li>`).join('')}${missingDeep.map(c => `<li><a href="#${c.id}-quiz"><span>${esc(c.title)}</span><b>${GM.t('quiz')}</b></a></li>`).join('')}</ul>`;
+    if (left.length) {
+      const total = GM.pathKeys().length;
+      body.innerHTML = `<p class="mod-sum">${GM.t('certLeft', total - left.length, total)}</p><ul class="cert-todo">${left.map(it => `<li><a href="${it.kind === 'm' ? `#${it.key}-check` : `#${it.key}-end`}"><span>${GM.t('lesson')} ${it.num}: ${esc(it.title)}</span><b>${GM.t(it.kind === 'm' ? 'quiz' : 'finishCh')}</b></a></li>`).join('')}<li class="todo-project"><span>${GM.t('fpTitle')}</span><b>${GM.t('fpAfter')}</b></li></ul>`;
       body.appendChild(sampleCert());
       return;
     }
-    body.innerHTML = `<p class="mod-sum">${GM.t('certReady')}</p><form class="cert-form"><label for="cert-n">${GM.t('certNameLabel')}</label><input id="cert-n" class="field" type="text" maxlength="60" autocomplete="name" required><p class="dp-note">${GM.t('certNameNote')}</p><button class="btn gold" type="submit">${GM.t('getCert')}</button><p class="auth-msg" role="alert"></p></form>`;
+    if (!GM.me.project) { body.appendChild(finalProject()); return; }
+    body.innerHTML = `<p class="dp-note fp-done">✓ ${GM.t('fpDone')}</p><p class="mod-sum">${GM.t('certReady')}</p><form class="cert-form"><label for="cert-n">${GM.t('certNameLabel')}</label><input id="cert-n" class="field" type="text" maxlength="60" autocomplete="name" required><p class="dp-note">${GM.t('certNameNote')}</p><button class="btn gold" type="submit">${GM.t('getCert')}</button><p class="auth-msg" role="alert"></p></form>`;
     const f = body.querySelector('form'), inp = f.querySelector('input');
     inp.value = GM.store.get('certName', '');
     f.onsubmit = async e => {
@@ -174,7 +205,6 @@
       if (!ok) { inp.focus(); return; }
       f.querySelector('.btn').disabled = true;
       try {
-        await GM.api('/api/progress', { done: done(), deepDone: GM.store.get('deepDone', []) });
         GM.me.cert = await GM.api('/api/certificate', { name }); GM.store.set('certName', name);
         renderCertificate(); GM.friend.say(GM.t('certCongrats'));
       } catch (er) { f.querySelector('.auth-msg').textContent = er.message; f.querySelector('.btn').disabled = false; }
@@ -195,6 +225,7 @@
     wrap.querySelector('.try-prompt').appendChild(copyBtn(kit.text));
     wrap.querySelector('.more-in').appendChild(renderNotes(m));
     if (sm.explain) wrap.querySelector('.points').after(renderExplain(sm.explain));
+    if (m.id === 12 && GM.safetyHTML) wrap.querySelector('.points').insertAdjacentHTML('afterend', GM.safetyHTML(esc));
     return wrap;
   }
 
@@ -290,13 +321,13 @@
     const step = open ? requested : 'film';
     renderChrome(m.id, 'course');
     if (open) markSeen(m.id, step);
-    const stage = GM.STAGES.find(s => s.id === m.stage);
+    const it = GM.pathItem('m' + m.id);
     const idx = STEPS.findIndex(s => s.key === step);
     const nextStep = open ? STEPS[idx + 1] : null;
     const goStep = key => { location.hash = `m${m.id}-${key}`; };
 
     main.innerHTML = `
-      <p class="mod-meta">${GM.t('lesson')} ${m.id} · ${stage.name}</p>
+      <p class="mod-meta">${GM.t('lesson')} ${it.num} · ${GM.stageName(it.stage)}</p>
       <h1 class="mod-title">${m.title}</h1>
       <p class="mod-sum">${esc(GM.SIMPLE[m.id]?.line || m.summary)}</p>
       <nav class="steps" aria-label="Module parts"></nav>
@@ -316,7 +347,7 @@
     if (step === 'film') {
       const film = GM.film(GM.moduleScenes(m), { audio: GM.voiceUrl(m.id), timing: timings[m.id], label: GM.t('playFilm'), onEnd: () => {
         if (open) GM.friend.say('That\'s the film. Ready to get hands-on?', { actions: [{ label: 'Go to Play', run: () => goStep('play') }] });
-        else GM.friend.say(`That was the free preview of module ${m.id}.`, { actions: [{ label: 'Unlock the full course', run: () => GM.startCheckout(GM.PAID_PLAN) }] });
+        else GM.friend.say(`That was the free preview of lesson ${it.num}.`, { actions: [{ label: 'Unlock the full course', run: () => GM.startCheckout(GM.PAID_PLAN) }] });
       } });
       content.appendChild(film);
       content.insertAdjacentHTML('beforeend', `<p class="credit">${GM.t('footage')}</p>`);
@@ -337,10 +368,10 @@
 
     if (open) {
       const row = document.createElement('div'); row.className = 'next-row no-print';
-      const nm = GM.MODULES.find(x => x.id === m.id + 1);
+      const nx = GM.nextAfter('m' + m.id);
       if (nextStep) row.innerHTML = `<button class="btn big-next" type="button">${GM.t('next')}: ${nextStep.label}</button>`;
-      else if (nm) row.innerHTML = `<a class="btn big-next" href="#m${nm.id}">${GM.t('nextLesson')}: ${nm.title}</a>`;
-      else row.innerHTML = `<a class="btn big-next" href="#${GM.DEEP[0].id}">${GM.t('next')}: ${GM.DEEP[0].title}</a>`;
+      else if (nx) row.innerHTML = `<a class="btn big-next" href="${nx.href}">${GM.t('nextLesson')}: ${nx.title}</a>`;
+      else row.innerHTML = `<a class="btn big-next" href="#certificate">${GM.t('getCert')}</a>`;
       row.querySelector('button')?.addEventListener('click', () => goStep(nextStep.key));
       if (row.innerHTML) content.appendChild(row);
     }
@@ -368,12 +399,12 @@
     nm.value = GM.store.get('certName', '');
     const sync = () => { owner.textContent = nm.value.trim() ? `Prepared by ${nm.value.trim()}` : ''; GM.store.set('certName', nm.value.trim()); };
     nm.oninput = sync; sync();
-    main.querySelector('#pb-print').onclick = e => { const t = GM.MODULES.filter(m => filled(m.id)).map(m => `${m.id}. ${GM.EXTRA[m.id].project.title}\n` + Object.values(ps[m.id].values).filter(Boolean).join('\n')).join('\n\n'); navigator.clipboard?.writeText(t); e.target.textContent = 'Copied'; };
+    main.querySelector('#pb-print').onclick = e => { const t = GM.MODULES.filter(m => filled(m.id)).map(m => `${GM.lessonNo('m' + m.id)}. ${GM.EXTRA[m.id].project.title}\n` + Object.values(ps[m.id].values).filter(Boolean).join('\n')).join('\n\n'); navigator.clipboard?.writeText(t); e.target.textContent = 'Copied'; };
     const list = main.querySelector('#entries');
-    GM.MODULES.forEach(m => {
+    GM.pathItems().filter(x => x.kind === 'm').map(x => x.ref).forEach(m => {
       const p = GM.EXTRA[m.id].project, s = ps[m.id];
       const div = document.createElement('section'); div.className = 'book-entry';
-      div.innerHTML = `<div class="n">${m.id}</div><h3>${esc(p.title)}</h3><p class="how">${esc(m.title)}. ${esc(p.brief)}</p>` + (filled(m.id)
+      div.innerHTML = `<div class="n">${GM.lessonNo('m' + m.id)}</div><h3>${esc(p.title)}</h3><p class="how">${esc(m.title)}. ${esc(p.brief)}</p>` + (filled(m.id)
         ? `<dl>${p.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${esc(s.values[f.id] || '—')}</dd>`).join('')}</dl>${s.feedback ? `<details open><summary><b>Friend's feedback</b></summary><div class="out" style="margin-top:.6rem">${md(s.feedback)}</div></details>` : ''}`
         : `<p class="empty-note">Not written yet. ${GM.canOpen(m.id) ? `<a href="#m${m.id}-lab" class="no-print">Write it now</a>` : 'Unlocks with the full course.'}</p>`);
       list.appendChild(div);
@@ -394,7 +425,7 @@
     const lib = main.querySelector('#lib');
     const groups = tab === 'roles'
       ? GM.ROLE_PACKS.map((r, i) => ({ title: r.role, items: r.prompts.map(([t, x]) => ({ title: t, text: x })), locked: !paid && i > 0 }))
-      : GM.MODULES.map(m => ({ title: `${m.id}. ${m.title}`, items: GM.EXTRA[m.id].kit, locked: !GM.canOpen(m.id) }));
+      : GM.MODULES.map(m => ({ title: `${GM.lessonNo('m' + m.id)}. ${m.title}`, items: GM.EXTRA[m.id].kit, locked: !GM.canOpen(m.id) }));
     groups.forEach(g => {
       const sec = document.createElement('section'); sec.className = 'kit';
       sec.innerHTML = `<h3>${esc(g.title)}</h3>`;
@@ -416,9 +447,10 @@
     if (h === 'playbook') renderPlaybook();
     else if (h === 'certificate') renderCertificate();
     else if (h === 'library') renderLibrary();
-    else if (/^d\d+(-quiz)?$/.test(h) && GM.DEEP.find(c => c.id === h.replace('-quiz', ''))) {
-      renderDeepChapter(GM.DEEP.find(c => c.id === h.replace('-quiz', '')));
-      if (h.endsWith('-quiz')) requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    else if (/^d\d+(-quiz|-end)?$/.test(h) && GM.DEEP.find(c => c.id === h.replace(/-(quiz|end)$/, ''))) {
+      const id = h.replace(/-(quiz|end)$/, '');
+      renderDeepChapter(GM.DEEP.find(c => c.id === id));
+      if (h !== id) requestAnimationFrame(() => document.getElementById(id + '-end')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     }
     else {
       const mt = h.match(/^m(\d+)(?:-(\w+))?/) || [];

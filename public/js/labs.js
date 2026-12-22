@@ -390,7 +390,7 @@ playbook() {
     try {
       const r = await GM.ai({ lab: 'playbook', json: true, temperature: 0.5, maxTokens: 1500,
         system: 'You are a practical AI-adoption coach for non-technical professionals and small business owners. Respond with JSON only.',
-        prompt: `Work: ${body.querySelector('#pb-r').value}\nWeekly tasks: ${body.querySelector('#pb-t').value}\n\nReturn JSON: {"title":"short title","rows":[{"task":"...","bucket":"Let AI draft | Let AI assist | Keep human","prompt":"a complete RTCF prompt they can copy, with [placeholders]","timeSaved":"estimate per week"}]}. 5 to 7 rows. For "Keep human" rows, prompt should explain why AI should stay out.` });
+        prompt: `Work: ${body.querySelector('#pb-r').value}\nWeekly tasks: ${body.querySelector('#pb-t').value}\n\nReturn JSON: {"title":"short title","rows":[{"task":"...","bucket":"Let AI draft | Let AI assist | Keep human","prompt":"a complete prompt they can copy, written as ROLE: ... TASK: ... LIMITS: ..., with [placeholders]","timeSaved":"estimate per week"}]}. 5 to 7 rows. For "Keep human" rows, prompt should explain why AI should stay out.` });
       const d = JSON.parse(r.text.replace(/^```(json)?|```$/g, ''));
       const rows = (d.rows || []).map(x => `<tr><td><b>${esc(x.task)}</b><br><small>${esc(x.bucket || '')}</small></td><td>${esc(x.prompt)}</td><td>${esc(x.timeSaved || '')}</td></tr>`).join('');
       setOut(out, { demo: r.demo, html: `<h4>${esc(d.title || 'Your playbook')}</h4><table><tr><th>Task</th><th>Prompt to copy</th><th>Time saved</th></tr>${rows}</table>` });

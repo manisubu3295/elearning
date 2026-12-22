@@ -469,8 +469,8 @@ const L = {
 };
 
 /* ---------- render ---------- */
-GM.renderDeep = (ch, { locked, onDone } = {}) => {
-  const wrap = h(`<article class="deep"><header class="deep-head"><p class="mod-meta">${GM.t ? GM.t('underHood') : 'Under the hood'} · ${ch.mins} min</p><h1 class="mod-title">${ch.title}</h1><p class="mod-sum">${ch.sub}</p></header></article>`);
+GM.renderDeep = (ch, { locked, onDone, num, stage, done } = {}) => {
+  const wrap = h(`<article class="deep"><header class="deep-head"><p class="mod-meta">${num ? `${GM.t('lesson')} ${num} · ` : ''}${stage || GM.t('underHood')} · ${ch.mins} min</p><h1 class="mod-title">${ch.title}</h1><p class="mod-sum">${ch.sub}</p></header></article>`);
   const beats = locked ? ch.beats.slice(0, 3) : ch.beats;
   beats.forEach(b => {
     let n;
@@ -496,9 +496,17 @@ GM.renderDeep = (ch, { locked, onDone } = {}) => {
     wrap.appendChild(h(`<div class="locked-view"><div><h3>${GM.t('restInFull')}</h3><p>${GM.t('restInFullSub')}</p></div><button class="btn gold" type="button">${GM.t('unlock99')}</button></div>`));
     wrap.querySelector('.locked-view button').onclick = () => GM.startCheckout(GM.PAID_PLAN);
   } else {
-    const qz = h(`<section class="beat quiz" id="${ch.id}-quiz"><h3>${GM.t('quickCheck')}</h3></section>`);
-    GM.quiz(qz, ch.id, { onPass: () => onDone && onDone() });
-    wrap.appendChild(qz);
+    // No quiz here: reaching the end and pressing the button completes the chapter.
+    const end = h(`<section class="beat ch-end in" id="${ch.id}-end"><h3>${GM.t('chEndH')}</h3><p>${GM.t('chEndP')}</p><button class="btn gold" type="button">${GM.t('finishCh')}</button><p class="auth-msg" role="status"></p></section>`);
+    const btn = end.querySelector('button'), msg = end.querySelector('.auth-msg');
+    const shown = () => { btn.disabled = true; btn.textContent = '✓ ' + GM.t('chDone'); };
+    if (done) shown();
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try { const r = await GM.api('/api/chapter-done', { id: ch.id }); GM.applyServerProgress(r.progress); shown(); onDone && onDone(); }
+      catch (e) { msg.textContent = e.status === 401 ? GM.t('signInFirst') : e.message; btn.disabled = false; }
+    };
+    wrap.appendChild(end);
   }
   // Reveal beats as they scroll in; play scene footage only while visible.
   const io = new IntersectionObserver(es => es.forEach(e => {

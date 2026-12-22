@@ -141,9 +141,9 @@ F.onStep = (m, step, extra = {}) => {
 F.next = () => {
   const c = F.ctx; if (!c?.module) return F.say('Pick any module from the list on the left to begin.');
   if (c.nextStep) return F.say(`Next is **${c.nextStep.label}**.`, { actions: [{ label: `Go to ${c.nextStep.label}`, run: c.goNextStep }] });
-  const nm = GM.MODULES.find(m => m.id === c.module.id + 1);
-  if (nm) F.say(`You've finished this module. Next: **${nm.title}**.`, { actions: [{ label: 'Open the next module', run: () => { location.hash = 'm' + nm.id; } }] });
-  else F.say('That\'s the final module. Finish the check to unlock your certificate.');
+  const key = typeof c.module.id === 'number' ? 'm' + c.module.id : c.module.id, nx = GM.nextAfter?.(key);
+  if (nx) F.say(`Next: **${nx.title}**.`, { actions: [{ label: 'Open the next lesson', run: () => { location.hash = nx.key; } }] });
+  else F.say('That\'s the last lesson. Your final project and certificate are next.', { actions: [{ label: 'Go to the certificate', run: () => { location.hash = 'certificate'; } }] });
 };
 
 F.system = () => {

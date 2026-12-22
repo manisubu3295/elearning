@@ -53,11 +53,11 @@ GM.EXTRA = {
   outro: 'Role. Task. Context. Format. Four ingredients, and the AI stops guessing and starts helping.',
   case: { year: 'Scenario', title: 'The teacher who got her evenings back', body: 'A Class 5 teacher spent two evenings a week writing parent messages. Her first attempts with AI, like "write a message about the trip", sounded like a brochure. When she started giving AI a role, the exact task, the real details and the format (WhatsApp, under 90 words, a short list), the drafts were ready to send after a one-minute edit.', lesson: 'Specific in, specific out. The recipe takes 30 seconds and saves the rewrite.' },
   kit: [
-    { title: 'RTCF template', text: 'You are [ROLE].\nTask: [EXACTLY WHAT TO DO].\nContext: [FACTS, AUDIENCE, CONSTRAINTS].\nFormat: [LENGTH, TONE, STRUCTURE, LANGUAGE].' },
-    { title: 'Power-up: let it ask first', text: '[Your RTCF prompt]\n\nBefore you write anything, ask me up to 3 questions about anything important that is missing.' },
+    { title: 'Prompt template', text: 'You are [ROLE].\nTask: [EXACTLY WHAT TO DO].\nContext: [FACTS, AUDIENCE, CONSTRAINTS].\nFormat: [LENGTH, TONE, STRUCTURE, LANGUAGE].' },
+    { title: 'Power-up: let it ask first', text: '[Your Role, Task, Limits prompt]\n\nBefore you write anything, ask me up to 3 questions about anything important that is missing.' },
     { title: 'Power-up: match an example', text: 'Here is an example I like:\n"""[paste example]"""\nWrite [your task] in the same tone, length and structure.' },
   ],
-  project: { title: 'Your first RTCF prompt', brief: 'Write a complete RTCF prompt for a real task you have this week. Friend will score each ingredient.', fields: [{ id: 'r', label: 'Role', ph: 'You are…' }, { id: 't', label: 'Task', ph: 'Write / plan / explain…' }, { id: 'c', label: 'Context', ph: 'The facts, the audience, the constraints', long: true }, { id: 'f', label: 'Format', ph: 'Length, tone, structure, language' }], rubric: 'Score Role, Task, Context and Format from 1 to 5 each, with one short reason each. Then rewrite the prompt as an improved version.' },
+  project: { title: 'Your first Role-Task-Limits prompt', brief: 'Write a complete Role-Task-Limits prompt for a real task you have this week. Friend will score each ingredient.', fields: [{ id: 'r', label: 'Role', ph: 'You are…' }, { id: 't', label: 'Task', ph: 'Write / plan / explain…' }, { id: 'c', label: 'Context', ph: 'The facts, the audience, the constraints', long: true }, { id: 'f', label: 'Format', ph: 'Length, tone, structure, language' }], rubric: 'Score Role, Task, Context and Format from 1 to 5 each, with one short reason each. Then rewrite the prompt as an improved version.' },
 },
 6: {
   clips: ['c-typing', 'c-typing2'],
@@ -91,7 +91,7 @@ GM.EXTRA = {
     { title: 'Formal letter', text: 'Write a formal letter to [recipient] about [issue]. Key facts: [facts]. Tone: firm but polite. Under 150 words. Use [placeholders] for details I have not given.' },
     { title: 'Translate with tone', text: 'Translate this into natural spoken [language], the way you would say it to [person], not word for word: [text]' },
   ],
-  project: { title: 'Your daily five', brief: 'List five recurring tasks in your week and the prompt you will use for each.', fields: [{ id: 'five', label: 'Five tasks, each with the prompt you will use', ph: '1. Weekly grocery plan: "Plan meals for 4 people…"', long: true }], rubric: 'Check: are these tasks good fits for AI (language work)? Is each prompt specific enough using the RTCF idea? Improve the weakest prompt.' },
+  project: { title: 'Your daily five', brief: 'List five recurring tasks in your week and the prompt you will use for each.', fields: [{ id: 'five', label: 'Five tasks, each with the prompt you will use', ph: '1. Weekly grocery plan: "Plan meals for 4 people…"', long: true }], rubric: 'Check: are these tasks good fits for AI (language work)? Is each prompt specific enough with a clear role, task and limits? Improve the weakest prompt.' },
 },
 9: {
   clips: ['c-exec2', 'c-exec'],

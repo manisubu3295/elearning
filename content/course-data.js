@@ -139,7 +139,7 @@ GM.MODULES = [
 /* ---------------------------------------------------------------- 5 */
 {
   id: 5, stage: 2, minutes: 18, lab: 'makeover',
-  title: 'The RTCF prompt recipe',
+  title: 'Role, Task, Limits',
   summary: 'Four ingredients that turn vague requests into great answers.',
   body: `
 <p>Most disappointing AI answers come from short, vague questions. AI fills the gaps with the most <em>average</em> guess, so you get an average answer. The fix isn't magic words. It's giving it what a smart new assistant would need on day one.</p>
@@ -337,7 +337,7 @@ GM.MODULES = [
 /* ---------------------------------------------------------------- 12 */
 {
   id: 12, stage: 3, minutes: 20, lab: 'bias',
-  title: 'Safe, fair and certified',
+  title: 'Safe, fair and scam-proof',
   summary: 'Bias, privacy and responsible use, then your certificate.',
   body: `
 <p>AI learned from human writing, and human writing carries human assumptions. If most text online describes doctors as "he" and nurses as "she", the guessing machine learns that pattern. This is <b>bias</b>, and it can quietly shape the answers you get.</p>
@@ -356,7 +356,7 @@ GM.MODULES = [
 [[LAB]]
 
 <h2>What you've learned</h2>
-<p>You started with a guessing machine and finished able to explain tokens, temperature and hallucinations, write RTCF prompts, ground AI in your own documents, verify its claims, build assistants, use it on images, and apply it safely at work. That's more practical AI understanding than most people have.</p>`,
+<p>You started with a guessing machine and finished able to explain tokens, temperature and hallucinations, write Role, Task and Limits prompts, ground AI in your own documents, verify its claims, build assistants, use it on images, and apply it safely at work. That's more practical AI understanding than most people have.</p>`,
   quiz: [],
   certificate: true,
 },

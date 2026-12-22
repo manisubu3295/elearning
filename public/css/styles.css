@@ -1076,3 +1076,33 @@ html.hi body, html.zh body { line-height: 1.75; }
 .pp-ic { width: 12px; height: 13px; display: inline-block; border-left: 4px solid currentColor; border-right: 4px solid currentColor; box-sizing: border-box; }
 .is-paused .pp-ic { width: 0; height: 0; border-left: 11px solid currentColor; border-right: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
 .film.started .film-layer { cursor: pointer; }
+
+/* WhatsApp help link at the foot of the course menu */
+.rail-help { display: flex; align-items: center; gap: .55rem; margin: 1.2rem .45rem .2rem; padding: .6rem .75rem; border: 1px solid var(--line, #d9d4c7); border-radius: 10px; font: 600 var(--t--1) var(--body); color: var(--ink); text-decoration: none; }
+.rail-help:hover { background: var(--porcelain); }
+.wa-ic { width: 18px; height: 18px; border-radius: 50%; background: #25D366; position: relative; flex: none; }
+.wa-ic::after { content: ''; position: absolute; left: 5px; top: 5px; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #fff; border-left-color: transparent; transform: rotate(45deg); }
+/* Final project and chapter end */
+.fp { margin: 1rem 0 2rem; padding: 1.4rem; border: 1px solid var(--zari); border-radius: var(--r-m, 14px); background: var(--porcelain); }
+.fp h2 { margin: 0 0 .4rem; }
+.fp-sub { margin: 0 0 1rem; max-width: 64ch; }
+.fp-l { display: block; margin: 1rem 0 .35rem; font-weight: 600; }
+.fp .pk { margin-right: .35rem; }
+.fp textarea { width: 100%; }
+.fp .actions { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .6rem; }
+.fp-out { margin-top: 1.2rem; }
+.fp-out .out { background: #fff; border-radius: 10px; padding: 1rem; white-space: pre-wrap; }
+.fp-done { color: var(--jade); font-weight: 600; }
+.cert-todo .todo-project { display: flex; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; color: var(--muted); }
+.ch-end { text-align: center; padding: 2rem 1rem; border-top: 1px solid var(--line, #d9d4c7); }
+.ch-end p { max-width: 52ch; margin: .4rem auto 1rem; }
+
+/* Lesson 12: scam and study-honesty cards */
+.safety { display: grid; gap: 1rem; margin: 1.6rem 0; }
+@media (min-width: 760px) { .safety { grid-template-columns: 1fr 1fr; } }
+.sf-card { border-radius: var(--r-m, 14px); padding: 1.2rem 1.3rem; border: 1px solid var(--line, #d9d4c7); background: #fff; }
+.sf-card.scam { border-top: 4px solid #B4442E; }
+.sf-card.study { border-top: 4px solid var(--jade); }
+.sf-card h3 { margin: 0 0 .5rem; }
+.sf-card ul { margin: .6rem 0 0; padding-left: 1.1rem; }
+.sf-card li { margin: .35rem 0; }

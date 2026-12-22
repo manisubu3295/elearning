@@ -3,7 +3,7 @@
 window.GM = window.GM || {};
 
 GM.PLANS = {
-  trial: { name: 'Free trial', price: 0, rank: 0, modules: [1], labRuns: 8 },
+  trial: { name: 'Free trial', price: 0, rank: 0, modules: [1, 5], labRuns: 8 },
   full:  { name: 'Plus', price: 99, rank: 1, modules: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
 };
 GM.PAID_PLAN = 'full';

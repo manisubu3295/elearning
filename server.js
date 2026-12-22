@@ -115,7 +115,8 @@ function loadContent() {
   contentStamp = stamp;
   return content;
 }
-const FREE_MODULES = [1];
+// Free trial: lesson 1 (what AI is) and lesson 5 (Role, Task, Limits), the first real, practical win.
+const FREE_MODULES = [1, 5];
 function contentJS(name, paid) {
   const c = loadContent();
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -320,7 +321,7 @@ async function handleOtpVerify(req, res) {
 const certOf = email => Object.values(db.certs).find(c => c.email === email) || null;
 const publicCert = c => { if (!c) return null; const k = loadContent(); return { id: c.id, name: c.name, issuedAt: c.issuedAt, course: COURSE, issuer: ISSUER, url: `${SITE_URL}/verify/${c.id}`, lessons: k.MODULES.length + k.deepIds.length, hours: k.hours, signatory: SIGNATORY.name ? SIGNATORY : null }; };
 const me = u => u ? { email: u.email, plan: isPaid(u) ? 'plus' : 'trial', paidAt: u.paidAt || null, expiresAt: u.expiresAt || null, daysLeft: isPaid(u) ? daysLeft(u) : 0,
-  expired: !isPaid(u) && !!u.expiresAt, canRenew: canRenew(u), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: u.progress, cert: publicCert(certOf(u.email)), feedback: (f => f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null)(db.feedback[u.email]) } : { email: null, plan: 'trial' };
+  expired: !isPaid(u) && !!u.expiresAt, canRenew: canRenew(u), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: u.progress, project: u.project || null, cert: publicCert(certOf(u.email)), feedback: (f => f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null)(db.feedback[u.email]) } : { email: null, plan: 'trial' };
 
 // ---------- progress ----------
 async function handleProgress(req, res, u) {
@@ -337,7 +338,7 @@ async function handleProgress(req, res, u) {
 // Questions live only on the server (content/quiz-bank.json). Each attempt draws a random set
 // with shuffled options, the browser never receives the answers, and grading happens here.
 const QUIZ_PASS = Math.min(100, Math.max(50, +env('QUIZ_PASS_PERCENT', '75') || 75));
-const QUIZ_SIZE = { m: 5, d: 4 }, QUIZ_WAIT_MS = 30000, FREE_QUIZ = ['m1', 'd0', 'd1'];
+const QUIZ_SIZE = { m: 5, d: 4 }, QUIZ_WAIT_MS = 30000, FREE_QUIZ = ['m1', 'm5'];
 const QLANGS = ['en', 'ta', 'hi', 'zh'];
 let quizBank = null, quizStamp = '';
 function loadQuizBank() {
@@ -482,7 +483,8 @@ async function handleCertificate(req, res, u) {
   const c = loadContent();
   const missing = c.MODULES.map(m => m.id).filter(id => !u.progress.done.includes(id));
   const missingDeep = c.deepIds.filter(id => !u.progress.deepDone.includes(id));
-  if (missing.length || missingDeep.length) return send(res, 400, { error: 'Finish every lesson quiz first.', missing, missingDeep });
+  if (missing.length || missingDeep.length) return send(res, 400, { error: 'Finish every lesson first.', missing, missingDeep });
+  if (!u.project) return send(res, 400, { error: 'Submit your final project first.' });
   let id; do { id = 'GM-' + crypto.randomBytes(5).toString('hex').toUpperCase(); } while (db.certs[id]);
   db.certs[id] = { id, email: u.email, name, issuedAt: new Date().toISOString() }; stat('completions'); save();
   return send(res, 200, publicCert(db.certs[id]));
@@ -490,7 +492,7 @@ async function handleCertificate(req, res, u) {
 function serveVerify(req, res, id) {
   const c = db.certs[id];
   let html = fs.readFileSync(path.join(PUBLIC_DIR, 'verify.html'), 'utf8');
-  const title = c ? `${c.name} is certified in AI · ${ISSUER}` : 'Certificate not found';
+  const title = c ? `${c.name} completed ${COURSE} · ${ISSUER}` : 'Certificate not found';
   const desc = c ? `${c.name} completed "${COURSE}", issued by ${ISSUER}. Certificate ID ${c.id}.` : 'No certificate has this ID.';
   html = html.replace('<!--OG-->', `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE_URL}/media/og-certificate.jpg"><meta property="og:url" content="${SITE_URL}/verify/${esc(id)}"><meta name="twitter:card" content="summary_large_image">`)
     .replace('/*CERT*/null', JSON.stringify(publicCert(c) || null).replace(/</g, '\\u003c'));
@@ -571,6 +573,29 @@ function serveStatic(req, res) {
 }
 
 // ---------- feedback after finishing the course ----------
+// "Under the hood" chapters have no quiz: a Plus learner who reaches the end marks it done.
+async function handleChapterDone(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.' });
+  if (!isPaid(u)) return send(res, 403, { error: 'This chapter comes with the full course.' });
+  let p; try { p = await readBody(req, 1024); } catch (e) { return send(res, 400, { error: e.message }); }
+  const id = String(p.id || '');
+  if (!loadContent().deepIds.includes(id)) return send(res, 400, { error: 'Unknown chapter.' });
+  if (!u.progress.deepDone.includes(id)) { u.progress.deepDone = [...u.progress.deepDone, id]; save(); }
+  return send(res, 200, { progress: u.progress });
+}
+// Final project: the learner's own Role, Task and Limits prompt for real work, needed for the certificate.
+async function handleFinalProject(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.' });
+  if (!isPaid(u)) return send(res, 403, { error: 'The final project comes with the full course.' });
+  if (!rate('fp:' + u.email, 30, 3600000)) return send(res, 429, { error: 'Please try again later.' });
+  let p; try { p = await readBody(req, 16384); } catch (e) { return send(res, 400, { error: e.message }); }
+  const clean = (v, n) => String(v || '').replace(/[<>]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
+  const role = clean(p.role, 400), task = clean(p.task, 800), limits = clean(p.limits, 800), result = clean(p.result, 4000);
+  const words = s => s.split(/\s+/).filter(Boolean).length;
+  if (words(role) < 3 || words(task) < 6 || words(limits) < 4) return send(res, 400, { error: 'Fill in all three parts: a role (3+ words), a task (6+ words) and limits (4+ words).' });
+  u.project = { role, task, limits, result, at: new Date().toISOString() }; save();
+  return send(res, 200, me(u));
+}
 async function handleFeedback(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.' });
   if (!certOf(u.email)) return send(res, 403, { error: 'Feedback opens after you finish the course.' });
@@ -705,7 +730,7 @@ async function handleAdmin(req, res, pathname) {
 const routes = {
   'POST /api/ai': handleAI, 'POST /api/auth/request': handleOtpRequest, 'POST /api/auth/verify': handleOtpVerify,
   'POST /api/progress': handleProgress, 'POST /api/checkout': handleCheckout, 'POST /api/checkout/verify': handleCheckoutVerify,
-  'POST /api/razorpay/webhook': handleWebhook, 'POST /api/quiz/start': handleQuizStart, 'POST /api/quiz/submit': handleQuizSubmit, 'POST /api/certificate': handleCertificate, 'POST /api/feedback': handleFeedback,
+  'POST /api/razorpay/webhook': handleWebhook, 'POST /api/quiz/start': handleQuizStart, 'POST /api/quiz/submit': handleQuizSubmit, 'POST /api/certificate': handleCertificate, 'POST /api/chapter-done': handleChapterDone, 'POST /api/final-project': handleFinalProject, 'POST /api/feedback': handleFeedback,
 };
 
 // ---------- start-up checks ----------
