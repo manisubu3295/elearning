@@ -1,0 +1,115 @@
+{
+ "1": [
+  "Every AI chatbot you will ever use, ChatGPT, Gemini, Claude, is built on one surprisingly simple idea. By the end of this film, you will see it everywhere.",
+  "Your phone keyboard already guesses your next word.",
+  "AI chatbots do the same thing, trained on more text than a person could read in thousands of lifetimes.",
+  "For every next word, it scores the options…",
+  "…picks one, adds it, and guesses again.",
+  "No plan. No understanding. Just one likely word after another, dozens of times a second.",
+  "Remember this one sentence, and the rest of the course will make sense: AI does not look things up. It predicts."
+ ],
+ "2": [
+  "Before AI can predict anything, it has to read your words. But it does not read the way you do.",
+  "AI doesn't read words the way you do.",
+  "It cuts text into chunks called tokens.",
+  "Same meaning in Tamil? Many more tokens, because AI learned mostly from English.",
+  "Tokens work like an auto meter: limits, speed and cost are all counted in them.",
+  "So: shorter, clearer prompts are cheaper and often get better answers.",
+  "Tokens are the hidden unit behind every limit, every delay, and every bill in AI. Now you can see them."
+ ],
+ "3": [
+  "Ask an AI the same question twice, and you may get two different answers. That is not a bug. It is a setting.",
+  "Same question. Different answer each time. Why?",
+  "Low temperature: the AI always picks the safest, most likely word.",
+  "High temperature: unusual words get a real chance.",
+  "Think of three different cooks.",
+  "Facts → keep it low. Ideas → turn it up. Don't like an answer? Regenerate: you're rolling the dice again.",
+  "Low for facts. High for ideas. And when you do not like an answer, regenerate. You are simply rolling the dice again."
+ ],
+ "4": [
+  "This is the most important safety lesson in the course. AI can be completely wrong while sounding completely sure.",
+  "In 2023, a New York lawyer filed court papers citing cases that ChatGPT had suggested.",
+  "None of those cases existed. The AI made them up: names, dates, even quotes.",
+  "Why? It is trained to sound right, not to be right. A made-up answer looks just like a real one.",
+  "Be most careful in these danger zones.",
+  "Three habits help: let it say \"I don't know\", give it the facts, and ask which parts it's unsure of.",
+  "Trust the language. Check the facts. Especially names, numbers, dates and references."
+ ],
+ "5": [
+  "Most disappointing AI answers are not the AI's fault. They come from questions that leave too much to guess.",
+  "Ask a tailor to \"make a shirt\" and you get an average shirt.",
+  "Vague prompts work the same way. AI fills every gap with the most average guess.",
+  "Add four ingredients: Role, Task, Context, Format.",
+  "Now the answer is specific, the right length and ready to send.",
+  "Two power-ups: show an example of what you like, and say \"ask me questions before you start\".",
+  "Role. Task. Context. Format. Four ingredients, and the AI stops guessing and starts helping."
+ ],
+ "6": [
+  "AI seems to remember your conversation. It does not. Here is what is really happening every time you press send.",
+  "AI has no memory the way you do.",
+  "Every time you send a message, the app quietly re-sends the whole chat.",
+  "The amount it can read is the context window. When a chat gets too long, the oldest parts stop counting.",
+  "Your superpower: paste your own document, and the AI can use what it has never seen before.",
+  "Habits: a new chat for each topic, repeat the key facts, and never paste private data.",
+  "If it is not in the conversation, the AI does not know it. Put your facts in, and it can use them."
+ ],
+ "7": [
+  "You would not act on a forwarded message without checking. AI answers deserve the same care.",
+  "A forward says a new bank rule starts tomorrow. You don't panic, and you don't ignore it.",
+  "You check the bank's own website. Treat AI facts the same way.",
+  "First, find the claims. Wording is fine; facts need checking.",
+  "The more a mistake would cost you, the more you check.",
+  "AI with web search? Better, but still click the source. It can summarise a page wrongly.",
+  "Separate. Prioritise. Original source. Test it. The SPOT check takes two minutes and saves embarrassment."
+ ],
+ "8": [
+  "Now that you know how AI thinks, let us put it to work on the small, repeated jobs that fill your week.",
+  "Six everyday jobs where AI saves real time.",
+  "Don't ask it a question. Hand it your real situation.",
+  "Translation with the right tone: not word for word, but how people really speak.",
+  "Always read before you send, and add one personal line of your own.",
+  "Hand it your real situation, read every word it writes, and add one line of your own before you send."
+ ],
+ "9": [
+  "What if the AI already knew your shop, your rules and your style, every single time? That is what a custom assistant is.",
+  "Re-explaining your shop to the AI every single time?",
+  "Write a job description once. AI apps call it custom instructions, Gems or Projects.",
+  "Without boundaries, it will happily promise things you never agreed to.",
+  "With one boundary rule, it stays safe.",
+  "Then improve it: test it, spot the slip, fix the rule. Repeat.",
+  "Identity. Knowledge. Behaviour. Boundaries. Then test it, catch the slip, and fix the rule."
+ ],
+ "10": [
+  "AI can now look at a photograph and talk about it. Bills, labels, forms, handwriting, all of it.",
+  "AI can look at photos too.",
+  "A photo is cut into small square patches…",
+  "…and each patch becomes a token, just like words. The same guessing machine describes it.",
+  "It can misread blurry digits. Always check the numbers that matter.",
+  "Before uploading, crop or blur names, account numbers and addresses.",
+  "Photograph the problem, not your identity. And check every number that matters."
+ ],
+ "11": [
+  "The people who gain the most from AI are not the most technical. They are the ones who notice their repeated work.",
+  "Don't ask \"what can AI do?\" Ask \"what do I write, read or explain every week?\"",
+  "Sort each task into one of three buckets.",
+  "A small bakery could win back hours every week.",
+  "Start with one task. Save the prompts that work. That's your prompt library.",
+  "Draft, assist, or keep human. Pick one task, use AI for it every day this week, and measure the time you get back."
+ ],
+ "12": [
+  "The final module is about judgement: fairness, privacy, and protecting yourself and your family.",
+  "AI learned from human writing, and human writing carries human assumptions.",
+  "Swap one detail. If the answer changes when it shouldn't, that's bias.",
+  "Some things should never go into an AI tool.",
+  "AI can fake a familiar voice. Verify any urgent money request by calling back.",
+  "You own what you send. \"The AI said so\" is never an excuse.",
+  "Curious. Careful. In control. That is what being good with AI really means. Congratulations."
+ ],
+ "trailer": [
+  "This is not a course about clicking buttons.",
+  "It is a course about understanding the machine that is quietly changing how we write, learn, shop and work.",
+  "You will see how AI really works, where it fails, and how to make it work for you.",
+  "In English, Tamil or Hindi. At your own pace. With a friend beside you at every step.",
+  "Welcome to The Guessing Machine."
+ ]
+}

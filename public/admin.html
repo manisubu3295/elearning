@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard · The Guessing Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/styles.css?v=34">
+<style>
+  body { background: var(--porcelain); }
+  .ad { max-width: 1160px; margin: 0 auto; padding: 1.5rem 1rem 4rem; display: grid; gap: 1.2rem; }
+  .ad-head { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-end; justify-content: space-between; }
+  .ad-head h1 { margin: 0; font-family: var(--display); font-size: var(--t-3); color: var(--ink); line-height: 1.1; }
+  .ad-head p { margin: .3rem 0 0; color: var(--muted); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--r-l); padding: 1.2rem; display: grid; gap: .8rem; min-width: 0; }
+  .card h2 { margin: 0; font-family: var(--display); font-size: var(--t-1); color: var(--ink); }
+  .card .sub { margin: -.5rem 0 0; color: var(--muted); font-size: .92rem; }
+  .row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+  .row .field { flex: 1 1 16rem; }
+  /* stat tiles */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .8rem; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: var(--r-m); padding: 1rem 1.1rem; }
+  .kpi span { display: block; font-size: .9rem; color: var(--muted); }
+  .kpi b { display: block; font-family: var(--display); font-size: 2.1rem; font-weight: 600; color: var(--ink); line-height: 1.15; margin: .15rem 0; font-variant-numeric: tabular-nums; }
+  .kpi small { font-size: .86rem; color: var(--graphite); }
+  .kpi.kpi-warn small { color: var(--kumkum); font-weight: 600; }
+  /* charts */
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 1.2rem; }
+  .chart { position: relative; height: 180px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .grid line { stroke: #E3E8E6; stroke-width: 1; }
+  .chart .axis text { fill: var(--muted); font: 12px var(--body); font-variant-numeric: tabular-nums; }
+  .chart .bar { fill: var(--peacock); }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:hover + .hl, .chart .hl.on { opacity: 1; }
+  .chart .hl { fill: rgba(30,87,83,.07); opacity: 0; pointer-events: none; }
+  .chart .empty { fill: var(--muted); font: 14px var(--body); }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: .85rem; padding: .35rem .6rem; border-radius: var(--r-s); white-space: nowrap; transform: translate(-50%, -100%); opacity: 0; transition: opacity .1s; z-index: 2; }
+  .tip.on { opacity: 1; }
+  /* horizontal bars: funnel and stars */
+  .hbars { display: grid; gap: .55rem; }
+  .hb { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr minmax(5.5rem, auto); gap: .8rem; align-items: center; font-size: .95rem; }
+  .hb .track { height: 14px; background: #EEF2F0; border-radius: 4px; overflow: hidden; }
+  .hb .fill { height: 100%; background: var(--peacock); border-radius: 0 4px 4px 0; min-width: 0; }
+  .hb .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .hb .n small { color: var(--muted); margin-left: .3rem; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.2rem; }
+  /* feedback list */
+  .fbl { display: grid; gap: .7rem; max-height: 34rem; overflow: auto; }
+  .fbi { border: 1px solid var(--line); border-radius: var(--r-m); padding: .8rem 1rem; }
+  .fbi header { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: baseline; font-size: .9rem; color: var(--muted); }
+  .fbi header b { color: var(--ink); font-size: 1rem; }
+  .fbi .st { color: var(--zari); letter-spacing: 1px; }
+  .fbi p { margin: .4rem 0 0; }
+  .fbi p i { font-style: normal; color: var(--muted); }
+  .tag { display: inline-block; font-size: .78rem; padding: .1rem .5rem; border-radius: 999px; background: var(--porcelain); color: var(--graphite); }
+  .tag.ok { background: #E3EFEC; color: var(--peacock); }
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; word-break: break-word; }
+  th { font-size: .82rem; color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  details.tv summary { cursor: pointer; color: var(--peacock); font-weight: 600; }
+  details.tv[open] summary { margin-bottom: .6rem; }
+  .msg { margin: 0; font-weight: 600; }
+  .msg.err { color: var(--kumkum); }
+  pre.u { background: var(--porcelain); border-radius: var(--r-s); padding: .8rem; overflow: auto; font-size: .85rem; max-height: 22rem; margin: 0; }
+  .cfg { margin: 0; padding-left: 1.1rem; }
+  .cfg li { line-height: 1.7; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) { .hb { grid-template-columns: 1fr auto; } .hb .track { grid-column: 1 / -1; grid-row: 2; } }
+</style>
+</head>
+<body>
+<main class="ad">
+  <section class="card" id="login">
+    <h2>Sign in to the dashboard</h2>
+    <p>Paste the <b>ADMIN_TOKEN</b> from your server's <code>.env</code> file. It is kept only in this browser tab.</p>
+    <form class="row" id="lf"><input class="field" id="tok" type="password" autocomplete="off" placeholder="Admin token" required><button class="btn gold" type="submit">Open dashboard</button></form>
+    <p class="msg err" id="lm" role="alert"></p>
+  </section>
+
+  <div id="app" hidden style="display:grid;gap:1.2rem">
+    <header class="ad-head">
+      <div><h1>Dashboard</h1><p id="asof"></p></div>
+      <div class="row">
+        <button class="btn small ghost" type="button" id="refresh">Refresh</button>
+        <button class="btn small ghost" type="button" id="csv">Download learners (CSV)</button>
+        <button class="btn small ghost" type="button" id="out">Sign out</button>
+      </div>
+    </header>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="charts">
+      <section class="card"><h2>New sign-ups</h2><p class="sub" id="t-signups"></p><div class="chart" id="c-signups"></div></section>
+      <section class="card"><h2>People who signed in</h2><p class="sub" id="t-signins"></p><div class="chart" id="c-signins"></div></section>
+      <section class="card"><h2>Payments</h2><p class="sub" id="t-payments"></p><div class="chart" id="c-payments"></div></section>
+      <section class="card"><h2>Revenue</h2><p class="sub" id="t-revenue"></p><div class="chart" id="c-revenue"></div></section>
+    </div>
+    <section class="card">
+      <details class="tv"><summary>Show the last 30 days as a table</summary><div class="scroll" id="daytable"></div></details>
+    </section>
+
+    <div class="two">
+      <section class="card"><h2>From sign-up to certificate</h2><p class="sub">All time. Percentages are of everyone who signed up.</p><div class="hbars" id="funnel"></div></section>
+      <section class="card"><h2>Course rating</h2><p class="sub" id="rsub"></p><div class="hbars" id="stars"></div><div id="fbsum"></div></section>
+    </div>
+
+    <section class="card"><h2>Feedback from learners</h2><p class="sub">Newest first. "OK to show" means the learner allowed their comment on the website with their first name.</p><div class="fbl" id="fblist"></div></section>
+
+    <section class="card"><h2>Plus ending in the next 30 days</h2><p class="sub">These learners get reminder emails 30 days and 7 days before, and on the day it ends.</p><div class="scroll" id="expiring"></div></section>
+
+    <div class="two">
+      <section class="card">
+        <h2>Find a learner</h2>
+        <form class="row" id="ff"><input class="field" id="em" type="email" placeholder="learner@example.com" required><button class="btn" type="submit">Find</button></form>
+        <div id="who"></div>
+      </section>
+      <section class="card">
+        <h2>Give or remove access</h2>
+        <p>For support: a payment that did not unlock, a free pass, or a refund. Giving Plus adds one year (on top of any time left). Removing it ends access now.</p>
+        <form class="row" id="pf">
+          <input class="field" id="pe" type="email" placeholder="learner@example.com" required>
+          <input class="field" id="pn" type="text" maxlength="200" placeholder="Reason (for your records)">
+          <button class="btn gold" type="button" data-plan="plus">Give Plus</button>
+          <button class="btn ghost" type="button" data-plan="trial">Remove Plus</button>
+        </form>
+        <p class="msg" id="pm" role="status"></p>
+      </section>
+    </div>
+
+    <section class="card"><h2>Recent payments</h2><div class="scroll" id="paid"></div></section>
+    <section class="card"><h2>Recent orders</h2><p class="sub">An order is created when someone opens the payment window. "created" means they did not finish paying.</p><div class="scroll" id="orders"></div></section>
+    <section class="card"><h2>Setup</h2><ul class="cfg" id="cfg"></ul></section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const when = iso => iso ? new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const day = iso => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const dshort = d => new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const num = n => Number(n || 0).toLocaleString('en-IN'), rs = n => '₹' + num(n);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  let token = sessionStorage.getItem('gm_admin') || '', last = null;
+  const api = async (url, body) => {
+    const r = await fetch(url, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || 'Error ' + r.status), { status: r.status });
+    return d;
+  };
+  const table = (rows, cols) => rows.length ? `<table><thead><tr>${cols.map(c => `<th class="${c[2] || ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td class="${c[2] || ''}">${esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p>None yet.</p>';
+
+  // Single-series daily bar chart: one hue, rounded data ends on the baseline, 2px gaps, hover tooltip.
+  function niceMax(v) { if (v <= 4) return 4; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) { const x = m * p; return x % 2 ? x * 2 : x; } return v; }
+  function barChart(el, days, key, fmt, unit) {
+    const W = Math.max(280, el.clientWidth), H = el.clientHeight, L = 44, R = 4, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+    const vals = days.map(d => d[key]), max = niceMax(Math.max(...vals)), n = vals.length, slot = pw / n, bw = Math.max(2, slot - 2);
+    const y = v => T + ph - v / max * ph;
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(unit)} per day for the last 30 days. Numbers are in the table below.">`;
+    s += '<g class="grid">' + [0, .5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}"/>`).join('') + '</g>';
+    s += '<g class="axis">' + [0, .5, 1].map(f => `<text x="${L - 8}" y="${y(max * f) + 4}" text-anchor="end">${esc(fmt(max * f))}</text>`).join('');
+    [0, Math.floor(n / 2), n - 1].forEach((i, k) => { s += `<text x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === 2 ? 'end' : 'middle'}">${esc(dshort(days[i].date))}</text>`; });
+    s += '</g>';
+    if (!vals.some(v => v > 0)) s += `<text class="empty" x="${L + pw / 2}" y="${T + ph / 2}" text-anchor="middle">Nothing in the last 30 days yet</text>`;
+    vals.forEach((v, i) => {
+      const x = L + i * slot + 1, top = y(v), h = T + ph - top, r = Math.min(4, bw / 2, h);
+      s += `<rect class="hit" x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}" data-i="${i}"/><rect class="hl" x="${L + i * slot}" y="${T}" width="${slot}" height="${ph}"/>`;
+      if (v > 0) s += `<path class="bar" d="M${x},${T + ph} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${T + ph} Z"/>`;
+    });
+    el.innerHTML = s + '</svg><div class="tip" role="presentation"></div>';
+    const tip = el.querySelector('.tip');
+    el.querySelectorAll('.hit').forEach(h => {
+      h.addEventListener('mouseenter', () => { const i = +h.dataset.i; tip.textContent = `${dshort(days[i].date)}: ${fmt(vals[i])} ${unit}`; tip.style.left = (L + i * slot + slot / 2) / W * 100 + '%'; tip.style.top = (y(vals[i]) - 6) + 'px'; tip.classList.add('on'); });
+      h.addEventListener('mouseleave', () => tip.classList.remove('on'));
+    });
+  }
+  const hbars = (rows, total) => rows.map(r => `<div class="hb"><span>${esc(r.label)}</span><div class="track"><div class="fill" style="width:${total ? (r.n / total * 100).toFixed(1) : 0}%"></div></div><span class="n">${num(r.n)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</span></div>`).join('');
+
+  function drawCharts() {
+    if (!last) return;
+    const D = last.days, sum = k => D.reduce((a, d) => a + d[k], 0);
+    barChart($('#c-signups'), D, 'signups', num, 'sign-ups'); $('#t-signups').textContent = `${num(sum('signups'))} in the last 30 days`;
+    barChart($('#c-signins'), D, 'signins', num, 'people'); $('#t-signins').textContent = `Each person counted once a day. ${num(last.kpi.signedIn30)} different people in the last 30 days.`;
+    barChart($('#c-payments'), D, 'payments', num, 'payments'); $('#t-payments').textContent = `${num(sum('payments'))} in the last 30 days, including renewals`;
+    barChart($('#c-revenue'), D, 'revenue', rs, ''); $('#t-revenue').textContent = `${rs(sum('revenue'))} in the last 30 days, before Razorpay fees and GST`;
+  }
+
+  async function load() {
+    const d = await api('/api/admin/summary'); last = d;
+    $('#login').hidden = true; $('#app').hidden = false;
+    const k = d.kpi;
+    $('#asof').textContent = `Updated ${when(new Date().toISOString())}. Plus is ₹${d.price} for ${d.accessDays === 365 ? 'one year' : d.accessDays + ' days'}.`;
+    $('#kpis').innerHTML = [
+      ['Learners signed up', num(k.learners), `${num(k.newThisWeek)} new this week`],
+      ['Signed in, last 7 days', num(k.signedIn7), `${num(k.signedIn30)} in the last 30 days`],
+      ['Plus now', num(k.activePlus), k.expiringSoon ? `${num(k.expiringSoon)} ending within 30 days` : `${num(k.expired)} expired, ${num(k.renewals)} renewals`, k.expiringSoon ? 'kpi-warn' : ''],
+      ['Revenue, all time', rs(k.revenue), `${rs(k.revenue30)} in the last 30 days, ${num(k.payments)} payments`],
+      ['Certificates', num(k.certificates), `${pct(k.certificates, k.activePlus + k.expired)} of Plus learners finished`],
+      ['Average rating', k.rating == null ? '–' : k.rating + ' / 5', `${num(k.feedback)} ${k.feedback === 1 ? 'review' : 'reviews'}`],
+    ].map(([l, v, s, c]) => `<div class="kpi ${c || ''}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+    drawCharts();
+    $('#daytable').innerHTML = table([...d.days].reverse(), [['Date', r => dshort(r.date)], ['Sign-ups', r => num(r.signups), 'num'], ['Signed in', r => num(r.signins), 'num'], ['Payments', r => num(r.payments), 'num'], ['Revenue', r => rs(r.revenue), 'num'], ['Certificates', r => num(r.completions), 'num']]);
+    const top = d.funnel[0].n;
+    $('#funnel').innerHTML = hbars(d.funnel.map((f, i) => ({ label: f.step, n: f.n, note: i ? pct(f.n, top) : '' })), top);
+    $('#rsub').textContent = k.feedback ? `${num(k.feedback)} ${k.feedback === 1 ? 'learner' : 'learners'} rated the course after finishing.` : 'Learners rate the course after they get their certificate. No ratings yet.';
+    $('#stars').innerHTML = hbars([5, 4, 3, 2, 1].map(s => ({ label: `${s} ${s === 1 ? 'star' : 'stars'}`, n: k.stars[s - 1] })), Math.max(1, ...k.stars));
+    $('#fbsum').innerHTML = k.feedback ? `<p class="sub" style="margin:.4rem 0 0">${pct(k.easyYes, k.feedback)} said the course was easy to understand. ${pct(k.recommendYes, k.feedback)} would tell a friend.</p>` : '';
+    const easyT = { yes: 'Easy: yes', mostly: 'Easy: mostly', no: 'Easy: no' }, recT = { yes: 'Would recommend', maybe: 'Might recommend', no: 'Would not recommend' };
+    $('#fblist').innerHTML = d.feedback.length ? d.feedback.map(f => `<article class="fbi"><header><b>${esc(f.name || f.email)}</b><span class="st" aria-label="${f.rating} out of 5">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span>
+      ${f.easy ? `<span class="tag">${easyT[f.easy]}</span>` : ''}${f.recommend ? `<span class="tag">${recT[f.recommend]}</span>` : ''}${f.publicOk ? '<span class="tag ok">OK to show</span>' : ''}<span>${esc(day(f.at))}${f.lang === 'ta' ? ', Tamil' : ''}</span></header>
+      ${f.best ? `<p><i>Helped most:</i> ${esc(f.best)}</p>` : ''}${f.improve ? `<p><i>Improve:</i> ${esc(f.improve)}</p>` : ''}<p><i>${esc(f.email)}</i></p></article>`).join('') : '<p>No feedback yet. It appears here when learners finish the course.</p>';
+    $('#expiring').innerHTML = table(d.expiring, [['Email', r => r.email], ['Plus ends', r => day(r.expiresAt)], ['Days left', r => r.daysLeft, 'num']]);
+    $('#paid').innerHTML = table(d.recentPaid, [['Email', r => r.email], ['Paid', r => when(r.paidAt)], ['Amount', r => r.amount ? rs(r.amount) : 'free', 'num'], ['How', r => ({ checkout: 'Razorpay', webhook: 'Razorpay (webhook)', admin: 'Given by admin', 'dev-unlock': 'Testing unlock' }[r.via] || r.via || '')], ['Plus until', r => day(r.until)], ['Payment ID', r => r.paymentId]]);
+    $('#orders').innerHTML = table(d.recentOrders, [['Order', r => r.id], ['Email', r => r.email], ['Amount', r => rs(r.amount / 100), 'num'], ['Status', r => r.status], ['Created', r => when(r.at)]]);
+    const c = d.config;
+    $('#cfg').innerHTML = [`Email: ${c.email}`, `Payments: ${c.payments ? 'on' : 'off'}`, `Gemini AI: ${c.gemini ? 'on' : 'off'}`, `Mode: ${c.prod ? 'production' : 'development'}${c.devUnlock ? ' (testing unlock ON)' : ''}`].map(t => `<li>${esc(t)}</li>`).join('');
+  }
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawCharts, 150); });
+  $('#lf').onsubmit = async e => { e.preventDefault(); token = $('#tok').value.trim(); try { await load(); sessionStorage.setItem('gm_admin', token); } catch (er) { $('#lm').textContent = er.status === 401 ? 'That token is not right, or ADMIN_TOKEN is not set (24+ characters) on the server.' : er.message; } };
+  $('#out').onclick = () => { sessionStorage.removeItem('gm_admin'); location.reload(); };
+  $('#refresh').onclick = () => load().catch(er => alert(er.message));
+  $('#csv').onclick = async () => {
+    const r = await fetch('/api/admin/export.csv', { headers: { Authorization: 'Bearer ' + token } });
+    if (!r.ok) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `learners-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  $('#ff').onsubmit = async e => {
+    e.preventDefault();
+    try { const u = await api('/api/admin/user?email=' + encodeURIComponent($('#em').value.trim()));
+      const status = u.active ? `Plus until ${day(u.expiresAt)} (${u.daysLeft} days left)` : u.expiresAt ? `Plus ended ${day(u.expiresAt)}` : 'Free trial';
+      $('#who').innerHTML = `<p><b>${esc(u.email)}</b>: ${esc(status)}. Joined ${esc(day(u.createdAt))}. Last signed in ${esc(when(u.lastLogin)) || 'never'} (${u.logins || 0} sign-ins). Lessons done: ${u.progress.done.length + u.progress.deepDone.length}.${u.cert ? ` Certificate <a href="${esc(u.cert.url)}" target="_blank" rel="noopener">${esc(u.cert.id)}</a>.` : ''}${u.feedback ? ` Rated ${u.feedback.rating}/5.` : ''}</p>
+        <details class="tv"><summary>All details</summary><pre class="u">${esc(JSON.stringify(u, null, 2))}</pre></details>`;
+      $('#pe').value = u.email;
+    } catch (er) { $('#who').innerHTML = `<p class="msg err">${esc(er.message)}</p>`; }
+  };
+  document.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => {
+    const email = $('#pe').value.trim(), plan = b.dataset.plan;
+    if (!email) return $('#pe').focus();
+    if (!confirm(`${plan === 'plus' ? 'Give one year of Plus to' : 'End Plus now for'} ${email}?`)) return;
+    try { const r = await api('/api/admin/plan', { email, plan, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
+    catch (er) { $('#pm').className = 'msg err'; $('#pm').textContent = er.message; }
+  });
+  if (token) load().catch(() => { sessionStorage.removeItem('gm_admin'); });
+})();
+</script>
+</body>
+</html>

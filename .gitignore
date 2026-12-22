@@ -1,0 +1,9 @@
+data/
+.env
+node_modules/
+_archive/
+tools/.log-*
+tools/.exhausted.json
+*.wav
+*.bak
+__pycache__/

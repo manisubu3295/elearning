@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, follow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--OG-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Figtree:wght@400;500;600;700&family=Great+Vibes&family=Noto+Sans+Tamil:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/styles.css?v=34">
+</head>
+<body class="verify-page">
+<header class="topbar"><div class="in"><a class="mark" href="/"><i></i>The Guessing Machine</a><nav><a class="btn small gold" href="/ai-course">See the course</a></nav></div></header>
+<main class="verify-main" id="main">
+  <div id="v-head"></div>
+  <div id="v-cert"></div>
+</main>
+<footer class="site"><div class="wrap"><span class="mark"><i></i>Aadhirai Innovations</span><span><a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a></span></div></footer>
+<script src="/js/i18n.js?v=20"></script>
+<script src="/js/qr.js?v=15"></script>
+<script src="/js/cert.js?v=20"></script>
+<script>
+(() => {
+  const cert = /*CERT*/null;
+  const head = document.getElementById('v-head');
+  if (!cert) { head.innerHTML = '<h1 class="mod-title">Certificate not found</h1><p class="mod-sum">No certificate has this ID. Check the link and try again.</p>'; return; }
+  const d = new Date(cert.issuedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  head.innerHTML = `<p class="v-ok"><span aria-hidden="true">✓</span> Verified certificate</p><h1 class="mod-title">${esc(cert.name)}</h1>
+    <p class="mod-sum">completed <b>${esc(cert.course)}</b>, issued by ${esc(cert.issuer)} on ${d}. Certificate ID ${esc(cert.id)}.</p>`;
+  document.getElementById('v-cert').appendChild(GM.certificateView(cert, { owner: false }));
+  head.insertAdjacentHTML('beforeend', '<p><a class="btn" href="/ai-course">Learn AI with this course</a></p>');
+})();
+</script>
+</body>
+</html>

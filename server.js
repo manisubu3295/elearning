@@ -1,0 +1,699 @@
+// The Guessing Machine by Aadhirai Innovations: course server (zero dependencies, Node 18+).
+// Serves the site, keeps paid lessons on the server, signs learners in with an emailed code (OTP),
+// takes payment through Razorpay, issues verifiable certificates, and proxies AI practice to Google Gemini.
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const vm = require('vm');
+const net = require('net');
+const tls = require('tls');
+const zlib = require('zlib');
+
+// ---------- .env loader ----------
+(function loadEnv() {
+  const p = path.join(__dirname, '.env');
+  if (!fs.existsSync(p)) return;
+  for (const line of fs.readFileSync(p, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+})();
+const env = (k, d = '') => process.env[k] ?? d;
+
+const PORT = Number(env('PORT', 3000));
+const SITE_URL = env('SITE_URL', `http://localhost:${PORT}`).replace(/\/$/, '');
+const GEMINI_API_KEY = env('GEMINI_API_KEY');
+const GEMINI_MODEL = env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+const IS_PROD = env('NODE_ENV') === 'production';
+// Testing only: unlock without paying, show login codes on screen. Never allowed in production.
+const DEV_UNLOCK = !IS_PROD && env('DEV_UNLOCK', 'false') === 'true';
+const TRUST_PROXY = env('TRUST_PROXY', 'false') === 'true'; // true when running behind Nginx, Caddy, Render, Railway…
+const ADMIN_TOKEN = env('ADMIN_TOKEN');
+const SIGNATORY = { name: env('CERT_SIGNATORY_NAME'), title: env('CERT_SIGNATORY_TITLE', 'Founder') };
+const PRICE_INR = Number(env('PRICE_INR', 99));
+const ACCESS_DAYS = Number(env('ACCESS_DAYS', 365));   // each payment gives this many days of Plus
+const RENEW_WINDOW_DAYS = 30;                            // renewing is allowed in the last 30 days
+const RZP_ID = env('RAZORPAY_KEY_ID'), RZP_SECRET = env('RAZORPAY_KEY_SECRET'), RZP_HOOK = env('RAZORPAY_WEBHOOK_SECRET');
+const SMTP = { host: env('SMTP_HOST'), port: Number(env('SMTP_PORT', 587)), user: env('SMTP_USER'), pass: env('SMTP_PASS'), from: env('MAIL_FROM', env('SMTP_USER')) };
+const BREVO_KEY = env('BREVO_API_KEY'), RESEND_KEY = env('RESEND_API_KEY');
+const MAIL_FROM = env('MAIL_FROM', SMTP.user);
+const COOKIE_SECURE = env('COOKIE_SECURE', SITE_URL.startsWith('https') ? 'true' : 'false') === 'true';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const CONTENT_DIR = path.join(__dirname, 'content');
+const DATA_DIR = path.resolve(__dirname, env('DATA_DIR', 'data'));
+const COURSE = 'The Guessing Machine: How AI Works and How to Use It';
+const ISSUER = 'Aadhirai Innovations';
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+// ---------- secrets ----------
+const SECRET = (() => {
+  if (env('SESSION_SECRET')) return env('SESSION_SECRET');
+  const f = path.join(DATA_DIR, '.secret');
+  if (!fs.existsSync(f)) fs.writeFileSync(f, crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
+  return fs.readFileSync(f, 'utf8').trim();
+})();
+const hmac = (data, key = SECRET) => crypto.createHmac('sha256', key).update(data).digest('hex');
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+
+// ---------- tiny JSON database (fine for thousands of learners; move to a real database beyond that) ----------
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
+db.users ||= {}; db.orders ||= {}; db.certs ||= {}; db.stats ||= {}; db.feedback ||= {};
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { const tmp = DB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 1)); fs.renameSync(tmp, DB_FILE); }, 200);
+}
+function saveNow() { clearTimeout(saveTimer); const tmp = DB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 1)); fs.renameSync(tmp, DB_FILE); }
+// Daily backup of the database, keeping the last 14 days.
+function backup() {
+  try {
+    if (!fs.existsSync(DB_FILE)) return;
+    const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, `db-${new Date().toISOString().slice(0, 10)}.json`);
+    if (!fs.existsSync(f)) fs.copyFileSync(DB_FILE, f);
+    fs.readdirSync(dir).filter(n => /^db-\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort().slice(0, -14).forEach(n => fs.unlinkSync(path.join(dir, n)));
+  } catch (e) { console.error('Backup failed:', e.message); }
+}
+backup(); setInterval(backup, 6 * 3600000).unref();
+const user = email => (db.users[email] ||= { email, plan: 'trial', createdAt: new Date().toISOString(), progress: { done: [], deepDone: [] } });
+const DAY = 86400000;
+const addDays = (iso, d) => new Date(new Date(iso).getTime() + d * DAY).toISOString();
+const today = () => new Date().toISOString().slice(0, 10);
+// Plus lasts ACCESS_DAYS from payment. Older accounts paid before expiry existed get a year from their payment date.
+for (const u of Object.values(db.users)) if (u.plan === 'plus' && !u.expiresAt) u.expiresAt = addDays(u.paidAt || u.createdAt || new Date().toISOString(), ACCESS_DAYS);
+const isPaid = u => u?.plan === 'plus' && !!u.expiresAt && Date.parse(u.expiresAt) > Date.now();
+const daysLeft = u => u?.expiresAt ? Math.ceil((Date.parse(u.expiresAt) - Date.now()) / DAY) : 0;
+const canRenew = u => !isPaid(u) || daysLeft(u) <= RENEW_WINDOW_DAYS;
+// Daily counts for the dashboard. Sign-ins keep short hashes only, to count distinct people without storing a list of emails per day.
+function stat(key, n = 1, who) {
+  const d = (db.stats[today()] ||= { signups: 0, signins: 0, people: [], payments: 0, revenue: 0, completions: 0 });
+  d[key] = (d[key] || 0) + n;
+  if (who) { const h = hmac('who:' + who).slice(0, 10); if (!d.people.includes(h)) d.people.push(h); }
+}
+
+// ---------- course content (kept on the server; trial visitors get only the free parts) ----------
+let content = null, contentStamp = '';
+function loadContent() {
+  const files = ['course-data.js', 'course-extra.js', 'lesson-overrides.js', 'prompts.js'].map(f => path.join(CONTENT_DIR, f));
+  const deepFile = path.join(PUBLIC_DIR, 'js/deep.js');
+  const stamp = [...files, deepFile].map(f => fs.statSync(f).mtimeMs).join('|');
+  if (content && stamp === contentStamp) return content;
+  const ctx = { console }; ctx.window = ctx; ctx.GM = {}; vm.createContext(ctx);
+  for (const f of files) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
+  const G = ctx.GM;
+  const deepSrc = fs.readFileSync(deepFile, 'utf8');
+  const deepIds = [...deepSrc.matchAll(/^\s*id: '(d\d+)'/gm)].map(m => m[1]);
+  const deepMins = [...deepSrc.matchAll(/^\s*id: 'd\d+'.*?mins: (\d+)/gm)].reduce((a, m) => a + +m[1], 0);
+  const hours = Math.max(1, Math.round((G.MODULES.reduce((a, m) => a + (m.minutes || 0), 0) + deepMins) / 60));
+  content = { STAGES: G.STAGES, MODULES: G.MODULES, EXTRA: G.EXTRA, ROLE_PACKS: G.ROLE_PACKS, deepIds, hours };
+  contentStamp = stamp;
+  return content;
+}
+const FREE_MODULES = [1];
+function contentJS(name, paid) {
+  const c = loadContent();
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const head = 'window.GM = window.GM || {};\n';
+  if (name === 'course-data.js') {
+    const mods = clone(c.MODULES);
+    if (!paid) mods.forEach(m => { if (!FREE_MODULES.includes(m.id)) { m.body = ''; m.quiz = []; m.locked = true; } });
+    return head + `GM.STAGES = ${JSON.stringify(c.STAGES)};\nGM.MODULES = ${JSON.stringify(mods)};\n`;
+  }
+  if (name === 'course-extra.js') {
+    const ex = clone(c.EXTRA);
+    if (!paid) for (const [id, e] of Object.entries(ex)) if (!FREE_MODULES.includes(+id)) {
+      e.kit = e.kit.map(k => ({ title: k.title, text: '' }));
+      e.case = { year: '', title: '', body: '', lesson: '' };
+      e.project = { title: e.project.title, brief: e.project.brief, fields: [], rubric: '' };
+    }
+    return head + `GM.EXTRA = ${JSON.stringify(ex)};\n`;
+  }
+  if (name === 'prompts.js') {
+    const packs = clone(c.ROLE_PACKS);
+    if (!paid) packs.forEach((p, i) => { if (i > 0) p.prompts = p.prompts.map(([t]) => [t, '']); });
+    return head + `GM.ROLE_PACKS = ${JSON.stringify(packs)};\n`;
+  }
+}
+
+// ---------- sessions ----------
+const COOKIE = 'gm_s';
+function makeSession(email) {
+  const payload = Buffer.from(JSON.stringify({ e: email, x: Date.now() + 1000 * 60 * 60 * 24 * 60 })).toString('base64url');
+  return payload + '.' + hmac(payload);
+}
+function readSession(req) {
+  const m = (req.headers.cookie || '').match(/(?:^|;\s*)gm_s=([^;]+)/);
+  if (!m) return null;
+  const [payload, sig] = m[1].split('.');
+  if (!payload || !sig || !safeEq(sig, hmac(payload))) return null;
+  try { const s = JSON.parse(Buffer.from(payload, 'base64url').toString()); return s.x > Date.now() && db.users[s.e] ? db.users[s.e] : null; } catch { return null; }
+}
+const cookie = (v, maxAge) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
+
+// ---------- helpers ----------
+const CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://*.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:", "media-src 'self' blob:", "connect-src 'self' https://*.razorpay.com",
+  `frame-src ${IS_PROD ? '' : "'self' "}https://*.razorpay.com`, "form-action 'self' https://*.razorpay.com", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'",
+].join('; ');
+const SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
+  'Content-Security-Policy': CSP, 'Permissions-Policy': 'geolocation=(), microphone=(), interest-cohort=()',
+  ...(COOKIE_SECURE ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
+};
+function send(res, status, obj, headers = {}) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC_HEADERS, ...headers });
+  res.end(JSON.stringify(obj));
+}
+function readRaw(req, max = 6 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > max) { reject(new Error('Request too large')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+async function readBody(req, max) { const raw = await readRaw(req, max); try { return JSON.parse(raw.toString('utf8') || '{}'); } catch { throw new Error('Invalid JSON'); } }
+// Behind a proxy, the last address in X-Forwarded-For is the one the proxy saw. Without a proxy, never trust the header.
+// Testing unlock: never in production, only with DEV_UNLOCK=true, and only for visitors on this computer or
+// the local network (checked on the real connection address, which a visitor cannot fake). Local visitors
+// then never reach real payments, even when live Razorpay keys are in .env.
+const isLocalIp = ip => { ip = String(ip).replace(/^::ffff:/, ''); return ip === '::1' || /^127\./.test(ip) || /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^f[cd][0-9a-f]{2}:/i.test(ip) || /^fe80:/i.test(ip); };
+const devOk = req => DEV_UNLOCK && isLocalIp(req.socket.remoteAddress || '');
+const ipOf = req => TRUST_PROXY && req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',').pop().trim() : (req.socket.remoteAddress || '');
+// Send text with gzip when the browser accepts it (much faster on phones).
+function sendText(req, res, status, type, body, headers = {}) {
+  const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '') && body.length > 1024;
+  const out = gz ? zlib.gzipSync(body) : Buffer.from(body);
+  res.writeHead(status, { 'Content-Type': type, 'Content-Length': out.length, ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}), ...SEC_HEADERS, ...headers });
+  res.end(req.method === 'HEAD' ? undefined : out);
+}
+const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(+n) ? +n : lo));
+const cut = (s, n) => String(s ?? '').slice(0, n);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i;
+
+// Simple sliding-window rate limiter.
+const hits = new Map();
+function rate(key, max, windowMs) {
+  const now = Date.now(), arr = (hits.get(key) || []).filter(t => now - t < windowMs);
+  if (arr.length >= max) { hits.set(key, arr); return false; }
+  arr.push(now); hits.set(key, arr); return true;
+}
+setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some(t => now - t < 86400000)) hits.delete(k); }, 3600000).unref();
+
+// ---------- email (plain SMTP with STARTTLS or SSL; works with Gmail, Zoho, Hostinger, Brevo, Amazon SES…) ----------
+function smtpSend({ to, subject, text, html }) {
+  return new Promise((resolve, reject) => {
+    const { host, port, user: u, pass, from } = SMTP;
+    const fromAddr = (from.match(/<([^>]+)>/) || [, from])[1];
+    let sock = port === 465 ? tls.connect({ host, port, servername: host }) : net.connect({ host, port });
+    let buf = '', waiter = null, done = false;
+    const fail = e => { if (done) return; done = true; try { sock.destroy(); } catch {} reject(e); };
+    const check = () => {
+      if (!waiter) return;
+      const lines = buf.split('\r\n');
+      for (let i = 0; i < lines.length - 1; i++) if (/^\d{3} /.test(lines[i])) {
+        const code = +lines[i].slice(0, 3), textOut = lines.slice(0, i + 1).join('\n');
+        buf = lines.slice(i + 1).join('\r\n'); const w = waiter; waiter = null; w({ code, text: textOut }); return;
+      }
+    };
+    const attach = s => { s.setEncoding('utf8'); s.on('data', d => { buf += d; check(); }); s.on('error', fail); s.setTimeout(20000, () => fail(new Error('Email server timed out'))); };
+    const read = () => new Promise(r => { waiter = r; check(); });
+    const cmd = async (line, ok) => { if (line != null) sock.write(line + '\r\n'); const r = await read(); if (!ok.includes(r.code)) throw new Error(`Email server said ${r.code}: ${r.text.slice(0, 160)}`); return r; };
+    const b64 = s => Buffer.from(s, 'utf8').toString('base64').replace(/.{76}/g, '$&\r\n');
+    const boundary = 'gm' + crypto.randomBytes(8).toString('hex');
+    const msg = [
+      `From: ${from}`, `To: <${to}>`, `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`, `Date: ${new Date().toUTCString()}`,
+      `Message-ID: <${crypto.randomBytes(12).toString('hex')}@${fromAddr.split('@')[1] || 'localhost'}>`, 'MIME-Version: 1.0',
+      `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
+      `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(text),
+      `--${boundary}`, 'Content-Type: text/html; charset=utf-8', 'Content-Transfer-Encoding: base64', '', b64(html), `--${boundary}--`, '',
+    ].join('\r\n');
+    attach(sock);
+    (async () => {
+      await cmd(null, [220]);
+      await cmd('EHLO aadhirai', [250]);
+      if (port !== 465) {
+        await cmd('STARTTLS', [220]);
+        sock.removeAllListeners('data'); sock.removeAllListeners('error'); sock.setTimeout(0);
+        sock = await new Promise((r, j) => { const t = tls.connect({ socket: sock, servername: host }, () => r(t)); t.once('error', j); });
+        attach(sock);
+        await cmd('EHLO aadhirai', [250]);
+      }
+      await cmd('AUTH LOGIN', [334]); await cmd(Buffer.from(u).toString('base64'), [334]); await cmd(Buffer.from(pass).toString('base64'), [235]);
+      await cmd(`MAIL FROM:<${fromAddr}>`, [250]); await cmd(`RCPT TO:<${to}>`, [250, 251]); await cmd('DATA', [354]);
+      await cmd(msg.replace(/\r\n\./g, '\r\n..') + '\r\n.', [250]);
+      sock.write('QUIT\r\n'); done = true; sock.end(); resolve();
+    })().catch(fail);
+  });
+}
+const parseFrom = f => { const m = String(f).match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/); return m ? { name: m[1].trim() || ISSUER, email: m[2].trim() } : { name: ISSUER, email: String(f).trim() }; };
+// Email through Brevo or Resend (simple HTTPS APIs, easiest to set up), or any SMTP server.
+async function sendMail(msg) {
+  const from = parseFrom(MAIL_FROM);
+  if (BREVO_KEY) {
+    const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': BREVO_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sender: from, to: [{ email: msg.to }], subject: msg.subject, htmlContent: msg.html, textContent: msg.text }) });
+    if (!r.ok) throw new Error(`Brevo ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return;
+  }
+  if (RESEND_KEY) {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: `${from.name} <${from.email}>`, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }) });
+    if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return;
+  }
+  return smtpSend(msg);
+}
+const mailProvider = () => BREVO_KEY ? 'Brevo' : RESEND_KEY ? 'Resend' : (SMTP.host && SMTP.user && SMTP.pass) ? 'SMTP ' + SMTP.host : '';
+const mailReady = () => !!(mailProvider() && MAIL_FROM);
+const mailShell = (title, inner) => `<!doctype html><html><body style="margin:0;background:#EEF2F1"><div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:28px 18px"><div style="background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe6e4"><div style="background:#10282A;color:#E9D7AE;padding:16px 24px;font-size:14px;letter-spacing:1px;font-weight:bold">${ISSUER.toUpperCase()}</div><div style="padding:24px;color:#10282A"><h1 style="font-size:22px;margin:0 0 16px">${title}</h1>${inner}</div></div><p style="font-size:12px;color:#667;margin:16px 6px;line-height:1.5">${esc(COURSE)}<br><a href="${SITE_URL}" style="color:#1E5753">${SITE_URL.replace(/^https?:\/\//, '')}</a></p></div></body></html>`;
+
+// ---------- sign in with an emailed code ----------
+const otps = new Map(); // email -> { hash, exp, tries }
+async function handleOtpRequest(req, res) {
+  let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+  const email = String(p.email || '').trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Please enter a valid email address.' });
+  if (!rate('otp-e:' + email, 1, 45000)) return send(res, 429, { error: 'Please wait 45 seconds before asking for a new code.' });
+  if (!rate('otp-e5:' + email, 5, 3600000) || !rate('otp-ip:' + ipOf(req), 12, 3600000)) return send(res, 429, { error: 'Too many codes asked for. Please try again in an hour.' });
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  otps.set(email, { hash: hmac(email + ':' + code), exp: Date.now() + 10 * 60000, tries: 0 });
+  if (!mailReady()) {
+    if (devOk(req)) { console.log(`[login code] ${email}: ${code}`); return send(res, 200, { sent: true, devCode: code }); }
+    return send(res, 503, { error: 'Email sign-in is not set up yet. Please try again later.' });
+  }
+  try {
+    await sendMail({ to: email, subject: `${code} is your sign-in code · ${ISSUER}`,
+      text: `Your sign-in code for ${COURSE} is ${code}. It works for 10 minutes.\nஉங்கள் உள்நுழைவுக் குறியீடு: ${code} (10 நிமிடங்கள் செல்லும்).\nIf you did not ask for it, ignore this email. Never share this code with anyone.`,
+      html: mailShell('Your sign-in code', `<p style="font-size:36px;letter-spacing:10px;font-weight:bold;margin:0 0 14px;color:#1E5753">${code}</p><p style="margin:0 0 10px">Type this code on the course page. It works for 10 minutes.</p><p style="margin:0 0 10px">உங்கள் உள்நுழைவுக் குறியீடு. 10 நிமிடங்கள் செல்லும்.</p><p style="color:#667;font-size:13px">Never share this code with anyone. ${ISSUER} will never ask for it. If you did not ask for this code, you can ignore this email.</p>`) });
+    return send(res, 200, { sent: true });
+  } catch (e) {
+    console.error('Email failed:', e.message);
+    // Testing on this computer or the local network: show the code on screen instead.
+    if (devOk(req)) { console.log(`[login code] ${email}: ${code}`); return send(res, 200, { sent: true, devCode: code }); }
+    otps.delete(email);
+    return send(res, 502, { error: 'We could not send the email. Please check the address and try again.' });
+  }
+}
+async function handleOtpVerify(req, res) {
+  let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+  const email = String(p.email || '').trim().toLowerCase(), code = String(p.code || '').replace(/\D/g, '');
+  const o = otps.get(email);
+  if (!o || o.exp < Date.now()) return send(res, 400, { error: 'This code has expired. Ask for a new one.' });
+  if (++o.tries > 5) { otps.delete(email); return send(res, 429, { error: 'Too many wrong tries. Ask for a new code.' }); }
+  if (!safeEq(o.hash, hmac(email + ':' + code))) return send(res, 400, { error: `That code is not right. ${6 - o.tries} tries left.` });
+  otps.delete(email);
+  const isNew = !db.users[email];
+  const u = user(email); u.lastLogin = new Date().toISOString(); u.logins = (u.logins || 0) + 1;
+  if (isNew) stat('signups'); stat('signins', 1, email); save();
+  return send(res, 200, me(u), { 'Set-Cookie': cookie(makeSession(email), 60 * 60 * 24 * 60) });
+}
+const certOf = email => Object.values(db.certs).find(c => c.email === email) || null;
+const publicCert = c => { if (!c) return null; const k = loadContent(); return { id: c.id, name: c.name, issuedAt: c.issuedAt, course: COURSE, issuer: ISSUER, url: `${SITE_URL}/verify/${c.id}`, lessons: k.MODULES.length + k.deepIds.length, hours: k.hours, signatory: SIGNATORY.name ? SIGNATORY : null }; };
+const me = u => u ? { email: u.email, plan: isPaid(u) ? 'plus' : 'trial', paidAt: u.paidAt || null, expiresAt: u.expiresAt || null, daysLeft: isPaid(u) ? daysLeft(u) : 0,
+  expired: !isPaid(u) && !!u.expiresAt, canRenew: canRenew(u), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: u.progress, cert: publicCert(certOf(u.email)), feedback: (f => f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null)(db.feedback[u.email]) } : { email: null, plan: 'trial' };
+
+// ---------- progress ----------
+async function handleProgress(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in to save progress.' });
+  if (!rate('prog:' + u.email, 120, 3600000)) return send(res, 429, { error: 'Too many saves. Try again later.' });
+  let p; try { p = await readBody(req, 20000); } catch (e) { return send(res, 400, { error: e.message }); }
+  const c = loadContent();
+  const mods = new Set(c.MODULES.map(m => m.id)), deeps = new Set(c.deepIds);
+  const allowDone = (Array.isArray(p.done) ? p.done : []).filter(id => mods.has(id) && (isPaid(u) || FREE_MODULES.includes(id)));
+  const allowDeep = (Array.isArray(p.deepDone) ? p.deepDone : []).filter(id => deeps.has(id));
+  u.progress.done = [...new Set([...u.progress.done, ...allowDone])].sort((a, b) => a - b);
+  u.progress.deepDone = [...new Set([...u.progress.deepDone, ...allowDeep])];
+  save(); return send(res, 200, { progress: u.progress });
+}
+
+// ---------- payments (Razorpay) ----------
+const rzpReady = () => !!(RZP_ID && RZP_SECRET);
+async function rzp(method, p, body) {
+  const r = await fetch('https://api.razorpay.com/v1' + p, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(RZP_ID + ':' + RZP_SECRET).toString('base64') }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d?.error?.description || `Razorpay error ${r.status}`);
+  return d;
+}
+function grantPlus(email, info) {
+  const u = user(email);
+  u.payments ||= [];
+  if (info.paymentId && u.payments.some(x => x.paymentId === info.paymentId)) return u;   // checkout and webhook both report the same payment
+  const now = new Date().toISOString(), renewal = !!u.expiresAt;
+  const from = isPaid(u) ? u.expiresAt : now;
+  const amount = ['checkout', 'webhook'].includes(info.via) ? PRICE_INR : 0;
+  Object.assign(u, { plan: 'plus', paidAt: now, expiresAt: addDays(from, ACCESS_DAYS), payment: info, reminded: {} });
+  u.payments.push({ at: now, amount, paymentId: info.paymentId || '', orderId: info.orderId || '', via: info.via, until: u.expiresAt, note: info.note || '' });
+  if (amount) { stat('payments'); stat('revenue', amount); } save();
+  const until = new Date(u.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (mailReady() && amount) sendMail({ to: email, subject: renewal ? `Plus renewed until ${until}` : 'Welcome to Plus: your full course is open',
+    text: `Payment received (₹${PRICE_INR}). Plus is open until ${until}. Sign in with this email at ${SITE_URL}/course.html. Payment ID: ${info.paymentId || '-'}`,
+    html: mailShell(renewal ? 'Your Plus access is renewed' : 'Your full course is open', `<p>Thank you. We received your payment of <b>₹${PRICE_INR}</b>.</p><p>Every lesson, AI practice, ready prompt and your certificate are open until <b>${until}</b>. Sign in with this email address:</p><p><a href="${SITE_URL}/course.html" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Open the course</a></p><p style="color:#667;font-size:13px">Payment ID: ${esc(info.paymentId || '-')}<br>Order ID: ${esc(info.orderId || '-')}</p>`) }).catch(e => console.error('Receipt email failed:', e.message));
+  return u;
+}
+async function handleCheckout(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.', needLogin: true });
+  if (!canRenew(u)) return send(res, 200, { status: 'paid' });
+  if (!rzpReady() || devOk(req)) return send(res, 200, { status: 'not_configured', devUnlock: devOk(req), amount: PRICE_INR });
+  try {
+    const o = await rzp('POST', '/orders', { amount: PRICE_INR * 100, currency: 'INR', receipt: 'gm_' + crypto.randomBytes(6).toString('hex'), notes: { email: u.email, product: 'plus' } });
+    db.orders[o.id] = { email: u.email, amount: o.amount, status: 'created', at: new Date().toISOString() }; save();
+    return send(res, 200, { status: 'created', orderId: o.id, keyId: RZP_ID, amount: o.amount, currency: o.currency, email: u.email, name: ISSUER, description: `The Guessing Machine · Plus (${ACCESS_DAYS === 365 ? '1 year' : ACCESS_DAYS + ' days'})` });
+  } catch (e) { console.error('Order failed:', e.message); return send(res, 502, { error: 'Payment could not start. Please try again in a minute.' }); }
+}
+async function handleCheckoutVerify(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.' });
+  let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+  const { razorpay_order_id: oid, razorpay_payment_id: pid, razorpay_signature: sig } = p;
+  const order = db.orders[oid];
+  if (!order || order.email !== u.email) return send(res, 400, { error: 'This payment does not belong to your account.' });
+  if (!sig || !safeEq(sig, hmac(`${oid}|${pid}`, RZP_SECRET))) return send(res, 400, { error: 'Payment could not be verified. If money was taken, contact us with your payment ID.' });
+  try {
+    const pay = await rzp('GET', '/payments/' + encodeURIComponent(pid));
+    if (pay.order_id !== oid || pay.amount !== order.amount || !['captured', 'authorized'].includes(pay.status)) return send(res, 400, { error: 'Payment is not complete yet.' });
+  } catch (e) { console.error('Payment check failed:', e.message); }
+  order.status = 'paid'; order.paymentId = pid; save();
+  grantPlus(u.email, { orderId: oid, paymentId: pid, via: 'checkout' });
+  return send(res, 200, me(db.users[u.email]));
+}
+async function handleWebhook(req, res) {
+  const raw = await readRaw(req, 1024 * 1024).catch(() => null);
+  if (!raw || !RZP_HOOK || !safeEq(req.headers['x-razorpay-signature'] || '', hmac(raw, RZP_HOOK))) return send(res, 400, { error: 'bad signature' });
+  try {
+    const ev = JSON.parse(raw.toString('utf8'));
+    const pay = ev.payload?.payment?.entity;
+    if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && pay) {
+      const order = db.orders[pay.order_id];
+      const email = order?.email || pay.notes?.email;
+      if (email && (!order || pay.amount === order.amount)) { if (order) { order.status = 'paid'; order.paymentId = pay.id; } grantPlus(email, { orderId: pay.order_id, paymentId: pay.id, via: 'webhook' }); }
+    }
+  } catch (e) { console.error('Webhook error:', e.message); }
+  return send(res, 200, { ok: true });
+}
+
+// ---------- certificates ----------
+async function handleCertificate(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.' });
+  if (!isPaid(u)) return send(res, 403, { error: 'The certificate comes with the full course.' });
+  const existing = certOf(u.email);
+  if (existing) return send(res, 200, publicCert(existing));
+  let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+  const name = String(p.name || '').replace(/\s+/g, ' ').trim();
+  if (name.length < 2 || name.length > 60 || /[<>{}]/.test(name)) return send(res, 400, { error: 'Please type your full name (2 to 60 letters).' });
+  const c = loadContent();
+  const missing = c.MODULES.map(m => m.id).filter(id => !u.progress.done.includes(id));
+  const missingDeep = c.deepIds.filter(id => !u.progress.deepDone.includes(id));
+  if (missing.length || missingDeep.length) return send(res, 400, { error: 'Finish every lesson quiz first.', missing, missingDeep });
+  let id; do { id = 'GM-' + crypto.randomBytes(5).toString('hex').toUpperCase(); } while (db.certs[id]);
+  db.certs[id] = { id, email: u.email, name, issuedAt: new Date().toISOString() }; stat('completions'); save();
+  return send(res, 200, publicCert(db.certs[id]));
+}
+function serveVerify(req, res, id) {
+  const c = db.certs[id];
+  let html = fs.readFileSync(path.join(PUBLIC_DIR, 'verify.html'), 'utf8');
+  const title = c ? `${c.name} is certified in AI · ${ISSUER}` : 'Certificate not found';
+  const desc = c ? `${c.name} completed "${COURSE}", issued by ${ISSUER}. Certificate ID ${c.id}.` : 'No certificate has this ID.';
+  html = html.replace('<!--OG-->', `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE_URL}/media/og-certificate.jpg"><meta property="og:url" content="${SITE_URL}/verify/${esc(id)}"><meta name="twitter:card" content="summary_large_image">`)
+    .replace('/*CERT*/null', JSON.stringify(publicCert(c) || null).replace(/</g, '\\u003c'));
+  sendText(req, res, c ? 200 : 404, 'text/html; charset=utf-8', html, { 'Cache-Control': 'no-store' });
+}
+
+// ---------- Gemini ----------
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+async function gemini(method, body) {
+  const r = await fetch(`${BASE}${encodeURIComponent(GEMINI_MODEL)}:${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY }, body: JSON.stringify(body) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data?.error?.message || `Gemini error ${r.status}`);
+  return data;
+}
+function buildRequest(p) {
+  const contents = [];
+  if (Array.isArray(p.history)) for (const t of p.history.slice(-20)) contents.push({ role: t.role === 'model' ? 'model' : 'user', parts: [{ text: cut(t.text, 4000) }] });
+  const parts = [{ text: cut(p.prompt, 12000) }];
+  if (p.image && p.image.data) {
+    const mime = /^image\/(png|jpeg|webp|heic|heif)$/.test(p.image.mimeType) ? p.image.mimeType : 'image/jpeg';
+    parts.unshift({ inline_data: { mime_type: mime, data: String(p.image.data) } });
+  }
+  contents.push({ role: 'user', parts });
+  const generationConfig = { temperature: clamp(p.temperature ?? 0.7, 0, 2), maxOutputTokens: clamp(p.maxTokens ?? 700, 16, 1500) };
+  if (p.json) generationConfig.responseMimeType = 'application/json';
+  const r = { contents, generationConfig };
+  if (p.system) r.systemInstruction = { parts: [{ text: cut(p.system, 4000) }] };
+  return r;
+}
+function demoReply(p) {
+  if (p.mode === 'count') { const t = String(p.prompt || ''), latin = (t.match(/[\x00-\x7F]/g) || []).length; return { tokens: Math.max(1, Math.round(latin / 4 + (t.length - latin) / 1.6)) }; }
+  const canned = { nextword: JSON.stringify({ candidates: [{ word: 'tea', probability: 0.38 }, { word: 'coffee', probability: 0.24 }, { word: 'friends', probability: 0.14 }, { word: 'rain', probability: 0.09 }, { word: 'music', probability: 0.06 }] }) };
+  return { text: canned[p.lab] || `This is a demo reply (no Gemini key set yet).\n\n“${cut(p.prompt, 160)}”` };
+}
+const TRIAL_DAILY = Number(env('TRIAL_DAILY_LIMIT', 15)), PAID_DAILY = Number(env('PAID_DAILY_LIMIT', 300));
+async function handleAI(req, res, u) {
+  let p; try { p = await readBody(req); } catch (e) { return send(res, 400, { error: e.message }); }
+  const paid = isPaid(u);
+  const key = paid ? 'ai-u:' + u.email : 'ai-ip:' + ipOf(req);
+  if (!rate(key, paid ? PAID_DAILY : TRIAL_DAILY, 86400000)) return send(res, 429, { error: paid ? 'Daily AI practice limit reached. It resets in 24 hours.' : 'You have used today’s free AI tries. Get Plus to keep practising.' });
+  if (!p.prompt || typeof p.prompt !== 'string') return send(res, 400, { error: 'Type something to send to the AI first.' });
+  if (!GEMINI_API_KEY) return send(res, 200, { ...demoReply(p), demo: true });
+  try {
+    if (p.mode === 'count') { const d = await gemini('countTokens', { contents: [{ role: 'user', parts: [{ text: cut(p.prompt, 12000) }] }] }); return send(res, 200, { tokens: d.totalTokens }); }
+    const data = await gemini('generateContent', buildRequest(p));
+    const cand = data.candidates?.[0], text = (cand?.content?.parts || []).map(x => x.text || '').join('');
+    if (!text) return send(res, 200, { text: '', blocked: true, reason: cand?.finishReason || data.promptFeedback?.blockReason || 'EMPTY' });
+    return send(res, 200, { text, usage: data.usageMetadata, finishReason: cand?.finishReason });
+  } catch (e) { console.error('Gemini failed:', e.message); return send(res, 502, { error: 'The AI did not answer this time. Please try again in a minute.' }); }
+}
+
+// ---------- static files ----------
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.woff2': 'font/woff2', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const PAGES = { '/': '/index.html', '/ai-course': '/ai-course.html', '/course': '/course.html', '/terms': '/legal/terms.html', '/privacy': '/legal/privacy.html', '/refund': '/legal/refund.html', '/contact': '/legal/contact.html', '/shipping': '/legal/shipping.html' };
+function serveStatic(req, res) {
+  let urlPath; try { urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
+  urlPath = PAGES[urlPath] || urlPath;
+  const file = path.normalize(path.join(PUBLIC_DIR, urlPath));
+  if (!file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    const type = MIME[path.extname(file)] || 'application/octet-stream';
+    const cache = /\.(mp4|jpg|png|webp|m4a|woff2)$/.test(file) ? 'public, max-age=604800' : /\.(js|css)$/.test(file) ? 'public, max-age=3600' : 'no-cache';
+    const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+    if (range && type.startsWith('video/')) { // video seeking on phones needs byte ranges
+      const start = range[1] ? +range[1] : st.size - +range[2], end = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+      if (start >= st.size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache });
+      return fs.createReadStream(file, { start, end }).pipe(res);
+    }
+    if (/^(text\/|application\/(json|xml)|image\/svg)/.test(type) && st.size < 2 * 1024 * 1024) {
+      return fs.readFile(file, (e2, buf) => e2 ? (res.writeHead(500), res.end()) : sendText(req, res, 200, type, buf, { 'Cache-Control': cache }));
+    }
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': cache, 'Accept-Ranges': 'bytes', ...SEC_HEADERS });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+// ---------- feedback after finishing the course ----------
+async function handleFeedback(req, res, u) {
+  if (!u) return send(res, 401, { error: 'Sign in first.' });
+  if (!certOf(u.email)) return send(res, 403, { error: 'Feedback opens after you finish the course.' });
+  if (!rate('fb:' + u.email, 10, 3600000)) return send(res, 429, { error: 'Please try again later.' });
+  let p; try { p = await readBody(req, 8192); } catch (e) { return send(res, 400, { error: e.message }); }
+  const rating = Math.round(Number(p.rating));
+  if (!(rating >= 1 && rating <= 5)) return send(res, 400, { error: 'Choose 1 to 5 stars.' });
+  const easy = ['yes', 'mostly', 'no'].includes(p.easy) ? p.easy : '';
+  const recommend = ['yes', 'maybe', 'no'].includes(p.recommend) ? p.recommend : '';
+  const clean = (v, n) => String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const prev = db.feedback[u.email];
+  db.feedback[u.email] = { email: u.email, name: certOf(u.email)?.name || '', rating, easy, recommend, best: clean(p.best, 600), improve: clean(p.improve, 600),
+    publicOk: !!p.publicOk, at: new Date().toISOString(), lang: ['ta', 'hi', 'zh'].includes(p.lang) ? p.lang : 'en', ...(prev ? { firstAt: prev.firstAt || prev.at } : {}) };
+  save(); return send(res, 200, { ok: true });
+}
+
+// ---------- renewal reminders: 30 days and 7 days before, and on the day access ends ----------
+const fmtDate = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+function renewalMail(u, kind) {
+  const until = fmtDate(u.expiresAt), link = `${SITE_URL}/course.html#renew`;
+  const btn = `<p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Renew for ₹${PRICE_INR}</a></p>`;
+  const m = {
+    d30: { s: `Your Plus access ends on ${until}`, h: 'One month of Plus left', b: `<p>Your Plus access to The Guessing Machine ends on <b>${until}</b>.</p><p>Renew now for <b>₹${PRICE_INR}</b> and get one more year, added on top of the days you still have.</p>${btn}` },
+    d7: { s: `7 days left: Plus ends on ${until}`, h: 'One week of Plus left', b: `<p>Your Plus access ends on <b>${until}</b>. Renew for <b>₹${PRICE_INR}</b> to keep every lesson, AI practice and the ready prompts. The extra year is added on top of the days you still have.</p>${btn}` },
+    end: { s: 'Your Plus access has ended', h: 'Your Plus access has ended', b: `<p>Your Plus access ended on <b>${until}</b>. Your progress and certificate are safe.</p><p>Renew for <b>₹${PRICE_INR}</b> to open every lesson again for one more year.</p>${btn}` },
+  }[kind];
+  return sendMail({ to: u.email, subject: m.s, text: `${m.h}. Renew at ${link}`, html: mailShell(m.h, m.b + '<p style="color:#667;font-size:13px">வணக்கம். உங்கள் Plus அணுகலைப் புதுப்பிக்க மேலே உள்ள பொத்தானைத் தட்டுங்கள்.</p>') });
+}
+async function sendReminders() {
+  if (!mailReady()) return;
+  for (const u of Object.values(db.users)) {
+    if (u.plan !== 'plus' || !u.expiresAt) continue;
+    const left = daysLeft(u); u.reminded ||= {};
+    const kind = left <= 0 ? (left > -30 ? 'end' : null) : left <= 7 ? 'd7' : left <= 30 ? 'd30' : null;
+    if (!kind || u.reminded[kind] === u.expiresAt) continue;
+    if (kind === 'd30' && left <= 7) continue;
+    try { await renewalMail(u, kind); u.reminded[kind] = u.expiresAt; save(); console.log(`[reminder] ${kind} sent to ${u.email}`); }
+    catch (e) { console.error(`Reminder to ${u.email} failed:`, e.message); }
+  }
+}
+if (!process.argv.includes('--test-email')) { setTimeout(sendReminders, 60000).unref(); setInterval(sendReminders, 6 * 3600000).unref(); }
+
+// ---------- admin (support): find a learner, see payments, give or remove access ----------
+function adminOk(req) { const h = req.headers.authorization || ''; return ADMIN_TOKEN.length >= 24 && safeEq(h, 'Bearer ' + ADMIN_TOKEN); }
+async function handleAdmin(req, res, pathname) {
+  if (!adminOk(req)) { await new Promise(r => setTimeout(r, 400)); return send(res, 401, { error: 'Admin token needed.' }); }
+  if (!rate('admin:' + ipOf(req), 300, 3600000)) return send(res, 429, { error: 'Slow down.' });
+  const users = Object.values(db.users);
+  if (req.method === 'GET' && pathname === '/api/admin/summary') {
+    const orders = Object.entries(db.orders).map(([id, o]) => ({ id, ...o }));
+    const now = Date.now(), within = (iso, d) => iso && now - Date.parse(iso) <= d * DAY;
+    const pays = users.flatMap(u => (u.payments || [{ at: u.paidAt, amount: u.payment?.via === 'checkout' || u.payment?.via === 'webhook' ? PRICE_INR : 0, paymentId: u.payment?.paymentId || '', via: u.payment?.via, until: u.expiresAt }]).filter(x => x.at).map(x => ({ email: u.email, ...x })));
+    const active = users.filter(isPaid), everPaid = users.filter(u => u.plan === 'plus' || (u.payments || []).length);
+    const fb = Object.values(db.feedback);
+    const days = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(now - i * DAY).toISOString().slice(0, 10), x = db.stats[d] || {};
+      days.push({ date: d, signups: x.signups || 0, signins: (x.people || []).length, payments: x.payments || 0, revenue: x.revenue || 0, completions: x.completions || 0 });
+    }
+    const started = users.filter(u => (u.progress?.done || []).length > 0).length;
+    return send(res, 200, {
+      users: users.length, paid: active.length, revenueINR: pays.reduce((a, x) => a + (x.amount || 0), 0), certificates: Object.keys(db.certs).length,
+      kpi: {
+        learners: users.length, newThisWeek: users.filter(u => within(u.createdAt, 7)).length,
+        signedIn7: users.filter(u => within(u.lastLogin, 7)).length, signedIn30: users.filter(u => within(u.lastLogin, 30)).length,
+        activePlus: active.length, expiringSoon: active.filter(u => daysLeft(u) <= RENEW_WINDOW_DAYS).length,
+        expired: users.filter(u => u.plan === 'plus' && !isPaid(u)).length, revoked: users.filter(u => u.revokedAt && u.plan === 'trial').length,
+        payments: pays.filter(x => x.amount).length, revenue: pays.reduce((a, x) => a + (x.amount || 0), 0),
+        revenue30: pays.filter(x => within(x.at, 30)).reduce((a, x) => a + (x.amount || 0), 0),
+        renewals: users.reduce((a, u) => a + Math.max(0, (u.payments || []).filter(x => x.amount).length - 1), 0),
+        certificates: Object.keys(db.certs).length, feedback: fb.length,
+        rating: fb.length ? Math.round(fb.reduce((a, f) => a + f.rating, 0) / fb.length * 10) / 10 : null,
+        easyYes: fb.filter(f => f.easy === 'yes').length, recommendYes: fb.filter(f => f.recommend === 'yes').length,
+        stars: [1, 2, 3, 4, 5].map(n => fb.filter(f => f.rating === n).length),
+      },
+      funnel: [
+        { step: 'Signed up', n: users.length }, { step: 'Started lesson 1', n: started },
+        { step: 'Paid', n: everPaid.length }, { step: 'Finished (certificate)', n: Object.keys(db.certs).length }, { step: 'Gave feedback', n: fb.length },
+      ],
+      days, price: PRICE_INR, accessDays: ACCESS_DAYS,
+      feedback: fb.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 100),
+      expiring: active.filter(u => daysLeft(u) <= RENEW_WINDOW_DAYS).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)).slice(0, 50).map(u => ({ email: u.email, expiresAt: u.expiresAt, daysLeft: daysLeft(u) })),
+      recentPaid: pays.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 25).map(x => ({ email: x.email, paidAt: x.at, amount: x.amount || 0, via: x.via, paymentId: x.paymentId || '', until: x.until || '' })),
+      recentOrders: orders.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 25),
+      config: { email: mailProvider() || 'not set', payments: rzpReady(), gemini: !!GEMINI_API_KEY, prod: IS_PROD, devUnlock: DEV_UNLOCK },
+    });
+  }
+  if (req.method === 'GET' && pathname === '/api/admin/user') {
+    const email = String(new URL(req.url, 'http://x').searchParams.get('email') || '').trim().toLowerCase();
+    const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' });
+    return send(res, 200, { ...u, active: isPaid(u), daysLeft: isPaid(u) ? daysLeft(u) : 0, feedback: db.feedback[email] || null, cert: publicCert(certOf(email)), orders: Object.entries(db.orders).filter(([, o]) => o.email === email).map(([id, o]) => ({ id, ...o })) });
+  }
+  if (req.method === 'POST' && pathname === '/api/admin/plan') {
+    let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
+    const email = String(p.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Enter a valid email.' });
+    if (p.plan === 'plus') { grantPlus(email, { via: 'admin', note: cut(p.note, 200) }); }
+    else if (p.plan === 'trial') { const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' }); Object.assign(u, { plan: 'trial', expiresAt: new Date().toISOString(), revokedAt: new Date().toISOString(), revokeNote: cut(p.note, 200) }); save(); }
+    else return send(res, 400, { error: 'Plan must be plus or trial.' });
+    console.log(`[admin] ${email} -> ${p.plan} (${cut(p.note, 80)})`);
+    const v = db.users[email]; return send(res, 200, { ok: true, plan: isPaid(v) ? 'plus' : 'trial', expiresAt: v.expiresAt || null });
+  }
+  if (req.method === 'GET' && pathname === '/api/admin/export.csv') {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [['email', 'joined', 'last_sign_in', 'sign_ins', 'plan', 'plus_until', 'paid_total_inr', 'lessons_done', 'certificate', 'rating']]
+      .concat(users.map(u => [u.email, u.createdAt, u.lastLogin, u.logins || 0, isPaid(u) ? 'plus' : (u.expiresAt ? 'expired' : 'trial'), u.expiresAt || '',
+        (u.payments || []).reduce((a, x) => a + (x.amount || 0), 0), (u.progress?.done || []).length + (u.progress?.deepDone || []).length, certOf(u.email)?.id || '', db.feedback[u.email]?.rating || '']));
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="learners-${today()}.csv"`, 'Cache-Control': 'no-store' });
+    return res.end('\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'));
+  }
+  return send(res, 404, { error: 'Unknown admin action.' });
+}
+
+const routes = {
+  'POST /api/ai': handleAI, 'POST /api/auth/request': handleOtpRequest, 'POST /api/auth/verify': handleOtpVerify,
+  'POST /api/progress': handleProgress, 'POST /api/checkout': handleCheckout, 'POST /api/checkout/verify': handleCheckoutVerify,
+  'POST /api/razorpay/webhook': handleWebhook, 'POST /api/certificate': handleCertificate, 'POST /api/feedback': handleFeedback,
+};
+
+// ---------- start-up checks ----------
+function configReport() {
+  const ok = [], warn = [];
+  (GEMINI_API_KEY ? ok : warn).push(GEMINI_API_KEY ? `Gemini AI on (${GEMINI_MODEL})` : 'GEMINI_API_KEY missing: AI practice runs in demo mode.');
+  (mailReady() ? ok : warn).push(mailReady() ? `Email on via ${mailProvider()} from ${MAIL_FROM}` : 'Email not set (BREVO_API_KEY, RESEND_API_KEY or SMTP_*, plus MAIL_FROM): learners cannot sign in.');
+  (rzpReady() ? ok : warn).push(rzpReady() ? `Razorpay payments on (${RZP_ID.startsWith('rzp_live') ? 'LIVE' : 'TEST'} keys)` : 'Razorpay keys missing: payments off.');
+  if (rzpReady() && !RZP_HOOK) warn.push('RAZORPAY_WEBHOOK_SECRET missing: payments still work, but the backup unlock (webhook) is off.');
+  if (IS_PROD) {
+    if (!SITE_URL.startsWith('https://')) warn.push('SITE_URL should be your https:// address in production.');
+    if (!env('SESSION_SECRET')) warn.push('SESSION_SECRET not set: using a generated one in data/.secret (keep that file safe).');
+    if (!TRUST_PROXY) warn.push('TRUST_PROXY=false: if you run behind Nginx or a host like Render, set TRUST_PROXY=true so limits use the real visitor address.');
+    if (env('DEV_UNLOCK') === 'true') warn.push('DEV_UNLOCK=true is ignored in production.');
+    try { const legal = fs.readdirSync(path.join(PUBLIC_DIR, 'legal')).filter(f => /\[[^\]]+\]/.test(fs.readFileSync(path.join(PUBLIC_DIR, 'legal', f), 'utf8'))); if (legal.length) warn.push('Policy pages still have [brackets] to fill: ' + legal.join(', ')); } catch {}
+  }
+  if (!SIGNATORY.name) warn.push('CERT_SIGNATORY_NAME not set: certificates are signed "Authorised Signatory".');
+  if (ADMIN_TOKEN && ADMIN_TOKEN.length < 24) warn.push('ADMIN_TOKEN is too short (24+ characters); the admin page stays locked.');
+  return { ok, warn };
+}
+
+// `node server.js --test-email you@example.com` sends one test email and exits.
+const testIdx = process.argv.indexOf('--test-email');
+if (testIdx > -1) {
+  const to = process.argv[testIdx + 1];
+  if (!to || !EMAIL_RE.test(to)) { console.error('Usage: npm run test-email -- you@example.com'); process.exit(1); }
+  if (!mailReady()) { console.error('Email is not set up. Fill BREVO_API_KEY or RESEND_API_KEY or SMTP_*, and MAIL_FROM, in .env.'); process.exit(1); }
+  console.log(`Sending a test email to ${to} via ${mailProvider()}…`);
+  sendMail({ to, subject: `123456 is your sign-in code · ${ISSUER} (test)`, text: 'This is a test of the sign-in email. Code: 123456', html: mailShell('Your sign-in code (test)', '<p style="font-size:36px;letter-spacing:10px;font-weight:bold;margin:0 0 14px;color:#1E5753">123456</p><p>This is a test email. If you can read it, sign-in emails work.</p>') })
+    .then(() => { console.log('Sent. Check the inbox (and the spam folder).'); process.exit(0); })
+    .catch(e => { console.error('Failed:', e.message); process.exit(1); });
+} else {
+  const server = http.createServer((req, res) => {
+    try { handle(req, res); } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, { error: 'Something went wrong. Please try again.' }); else res.end(); }
+  });
+  server.headersTimeout = 20000; server.requestTimeout = 60000; server.keepAliveTimeout = 65000;
+  server.listen(PORT, () => {
+    const { ok, warn } = configReport();
+    console.log(`The Guessing Machine running at ${SITE_URL} (port ${PORT}, ${IS_PROD ? 'production' : 'development'})`);
+    ok.forEach(m => console.log('  ✓ ' + m)); warn.forEach(m => console.log('  ! ' + m));
+    if (DEV_UNLOCK) console.log('  ! DEV_UNLOCK=true: testing mode (free unlock, codes on screen). Never use this live.');
+  });
+  const stop = sig => { console.log(`${sig}: saving and shutting down…`); try { saveNow(); } catch (e) { console.error(e); } server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); };
+  process.on('SIGTERM', () => stop('SIGTERM')); process.on('SIGINT', () => stop('SIGINT'));
+}
+process.on('unhandledRejection', e => console.error('Unhandled:', e));
+
+// Block cross-site form posts: a POST must come from our own pages (webhooks are signed instead).
+function sameOrigin(req) {
+  const o = req.headers.origin; if (!o) return true;
+  try { const h = new URL(o).host; return h === req.headers.host || h === new URL(SITE_URL).host; } catch { return false; }
+}
+
+function handle(req, res) {
+  const pathname = req.url.split('?')[0];
+  if (pathname === '/healthz') return send(res, 200, { ok: true, uptime: Math.round(process.uptime()) });
+  if (req.method === 'POST' && pathname !== '/api/razorpay/webhook' && !sameOrigin(req)) return send(res, 403, { error: 'Request blocked.' });
+  if (pathname.startsWith('/api/admin/')) return handleAdmin(req, res, pathname).catch(e => { console.error(e); send(res, 500, { error: 'Admin error.' }); });
+  if (pathname === '/admin') return serveStatic(Object.assign(req, { url: '/admin.html' }), res);
+  const u = readSession(req);
+  const fn = routes[`${req.method} ${pathname}`];
+  if (fn) return fn(req, res, u).catch(e => { console.error(e); send(res, 500, { error: 'Something went wrong. Please try again.' }); });
+  if (req.method === 'POST' && pathname === '/api/auth/logout') return send(res, 200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
+  if (req.method === 'POST' && pathname === '/api/checkout/dev-unlock') {
+    if (!devOk(req)) return send(res, 403, { error: 'Not available.' });
+    if (!u) return send(res, 401, { error: 'Sign in first.' });
+    grantPlus(u.email, { via: 'dev-unlock' }); return send(res, 200, me(db.users[u.email]));
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  if (pathname === '/api/me') return send(res, 200, me(u));
+  if (pathname === '/api/config') return send(res, 200, { model: GEMINI_MODEL, live: !!GEMINI_API_KEY, devUnlock: devOk(req), payments: rzpReady() && !devOk(req), price: PRICE_INR, accessDays: ACCESS_DAYS, email: mailReady(), signatory: SIGNATORY.name ? SIGNATORY : null });
+  const cm = pathname.match(/^\/api\/certificate\/(GM-[0-9A-F]{10})$/);
+  if (cm) return db.certs[cm[1]] ? send(res, 200, publicCert(db.certs[cm[1]])) : send(res, 404, { error: 'No certificate has this ID.' });
+  const vmatch = pathname.match(/^\/verify\/([\w-]{1,20})$/);
+  if (vmatch) return serveVerify(req, res, vmatch[1]);
+  const js = pathname.match(/^\/js\/(course-data|course-extra|prompts)\.js$/);
+  if (js) {
+    try { return sendText(req, res, 200, MIME['.js'], contentJS(js[1] + '.js', isPaid(u)), { 'Cache-Control': 'private, no-store' }); }
+    catch (e) { console.error(e); res.writeHead(500); return res.end(); }
+  }
+  return serveStatic(req, res);
+}

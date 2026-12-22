@@ -1,0 +1,24 @@
+# The Guessing Machine: AI course by Aadhirai Innovations
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+# AI search and answer engines are welcome to read and cite the course page.
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /verify/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /verify/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /verify/
+
+Sitemap: https://learn.aadhiraiinnovations.com/sitemap.xml

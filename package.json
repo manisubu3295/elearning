@@ -1,0 +1,15 @@
+{
+  "name": "the-guessing-machine",
+  "version": "1.0.0",
+  "description": "The Guessing Machine by Aadhirai Innovations: AI course for everyone, with live Gemini practice, email sign-in, Razorpay and certificates",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "prod": "node -e \"process.env.NODE_ENV='production'; require('./server.js')\"",
+    "test-email": "node server.js --test-email"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,12 @@
+# The Guessing Machine: How AI Works and How to Use It
+
+> Online AI course for beginners by Aadhirai Innovations (Tamil Nadu, India). English, Tamil, Hindi and Chinese. 20 short lessons (about 4 hours), each with a short film, key points, a game, live practice with real AI (Google Gemini) and a quiz. ₹99 for one year. First lesson free with no sign-up. Verifiable certificate with a QR code. Works on any phone; no coding needed.
+
+- [Course home and pricing](https://learn.aadhiraiinnovations.com/)
+- [Start the free first lesson](https://learn.aadhiraiinnovations.com/course.html)
+- [About the course on the company website](https://www.aadhiraiinnovations.com/ai-course)
+- [AI course in Tamil](https://www.aadhiraiinnovations.com/ai-course/tamil)
+
+Key ideas taught: AI predicts the next word rather than thinking, so it can be confident and wrong; every prompt has a Role, a Task and Limits ("if you are not sure, say so; do not guess"); check important AI answers before trusting them; tokens, temperature, context windows, hallucinations, LLMs vs SLMs, token limits, AI hardware, AI agents and no-code automation, and new AI careers.
+
+Contact: info@aadhiraiinnovations.com
