@@ -81,6 +81,9 @@ backup(); setInterval(backup, 6 * 3600000).unref();
 const user = email => (db.users[email] ||= { email, plan: 'trial', createdAt: new Date().toISOString(), progress: { done: [], deepDone: [] } });
 const DAY = 86400000;
 const addDays = (iso, d) => new Date(new Date(iso).getTime() + d * DAY).toISOString();
+// Calendar months (22 Jan + 1 month = 22 Feb); a day that does not exist rolls back to the month's last day.
+const addMonths = (iso, m) => { const d = new Date(iso), day = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + m); d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate())); return d.toISOString(); };
+const FREE_MONTHS = [1, 3, 6, 12];   // lengths an admin can give as free access
 const today = () => new Date().toISOString().slice(0, 10);
 // Plus lasts ACCESS_DAYS from payment. Older accounts paid before expiry existed get a year from their payment date.
 for (const u of Object.values(db.users)) if (u.plan === 'plus' && !u.expiresAt) u.expiresAt = addDays(u.paidAt || u.createdAt || new Date().toISOString(), ACCESS_DAYS);
@@ -418,8 +421,8 @@ function grantPlus(email, info) {
   const now = new Date().toISOString(), renewal = !!u.expiresAt;
   const from = isPaid(u) ? u.expiresAt : now;
   const amount = ['checkout', 'webhook'].includes(info.via) ? PRICE_INR : 0;
-  Object.assign(u, { plan: 'plus', paidAt: now, expiresAt: addDays(from, ACCESS_DAYS), payment: info, reminded: {} });
-  u.payments.push({ at: now, amount, paymentId: info.paymentId || '', orderId: info.orderId || '', via: info.via, until: u.expiresAt, note: info.note || '' });
+  Object.assign(u, { plan: 'plus', paidAt: now, expiresAt: info.months ? addMonths(from, info.months) : addDays(from, ACCESS_DAYS), payment: info, reminded: {} });
+  u.payments.push({ at: now, amount, paymentId: info.paymentId || '', orderId: info.orderId || '', via: info.via, until: u.expiresAt, note: info.note || '', ...(info.months ? { months: info.months } : {}) });
   if (amount) { stat('payments'); stat('revenue', amount); } save();
   const until = new Date(u.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   if (mailReady() && amount) sendMail({ to: email, subject: renewal ? `Plus renewed until ${until}` : 'Welcome to Plus: your full course is open',
@@ -664,10 +667,14 @@ async function handleAdmin(req, res, pathname) {
     let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
     const email = String(p.email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Enter a valid email.' });
-    if (p.plan === 'plus') { grantPlus(email, { via: 'admin', note: cut(p.note, 200) }); }
+    if (p.plan === 'plus') {
+      const months = Number(p.months || 12);
+      if (!FREE_MONTHS.includes(months)) return send(res, 400, { error: 'Choose 1, 3, 6 or 12 months.' });
+      grantPlus(email, { via: 'admin', months, note: cut(p.note, 200) });
+    }
     else if (p.plan === 'trial') { const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' }); Object.assign(u, { plan: 'trial', expiresAt: new Date().toISOString(), revokedAt: new Date().toISOString(), revokeNote: cut(p.note, 200) }); save(); }
     else return send(res, 400, { error: 'Plan must be plus or trial.' });
-    console.log(`[admin] ${email} -> ${p.plan} (${cut(p.note, 80)})`);
+    console.log(`[admin] ${email} -> ${p.plan}${p.plan === 'plus' ? ` +${Number(p.months || 12)} months` : ''} (${cut(p.note, 80)})`);
     const v = db.users[email]; return send(res, 200, { ok: true, plan: isPaid(v) ? 'plus' : 'trial', expiresAt: v.expiresAt || null });
   }
   if (req.method === 'GET' && pathname === '/api/admin/export.csv') {

@@ -123,9 +123,15 @@
       </section>
       <section class="card">
         <h2>Give or remove access</h2>
-        <p>For support: a payment that did not unlock, a free pass, or a refund. Giving Plus adds one year (on top of any time left). Removing it ends access now.</p>
+        <p>For support: a payment that did not unlock, a free pass, or a refund. Giving Plus is free for the learner: choose how long. It is added on top of any time they have left. Removing it ends access now.</p>
         <form class="row" id="pf">
           <input class="field" id="pe" type="email" placeholder="learner@example.com" required>
+          <select class="field" id="pmonths" aria-label="How long">
+            <option value="1">1 month</option>
+            <option value="3">3 months</option>
+            <option value="6">6 months</option>
+            <option value="12" selected>1 year</option>
+          </select>
           <input class="field" id="pn" type="text" maxlength="200" placeholder="Reason (for your records)">
           <button class="btn gold" type="button" data-plan="plus">Give Plus</button>
           <button class="btn ghost" type="button" data-plan="trial">Remove Plus</button>
@@ -243,8 +249,9 @@
   document.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => {
     const email = $('#pe').value.trim(), plan = b.dataset.plan;
     if (!email) return $('#pe').focus();
-    if (!confirm(`${plan === 'plus' ? 'Give one year of Plus to' : 'End Plus now for'} ${email}?`)) return;
-    try { const r = await api('/api/admin/plan', { email, plan, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
+    const months = Number($('#pmonths').value), len = months === 12 ? '1 year' : months + (months === 1 ? ' month' : ' months');
+    if (!confirm(`${plan === 'plus' ? `Give ${len} of free Plus to` : 'End Plus now for'} ${email}?`)) return;
+    try { const r = await api('/api/admin/plan', { email, plan, months, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
     catch (er) { $('#pm').className = 'msg err'; $('#pm').textContent = er.message; }
   });
   if (token) load().catch(() => { sessionStorage.removeItem('gm_admin'); });
