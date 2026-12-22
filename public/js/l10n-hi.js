@@ -35,7 +35,7 @@ GM.L10N['hi'] = {
   wantFull: 'पूरा कोर्स चाहिए?', wantFullSub: 'सभी पाठ, गेम्स, AI ट्रेनिंग: एक साल के लिए ₹99।',
   checkTitle: 'अपनी समझ को परखें', correct: 'सही है! ', notQuite: 'नहीं। ', scored: (r, t) => `${t} में से ${r} सही।`, lessonDone: n => `पाठ ${n} पूरा हुआ।`,
   quickCheck: 'छोटा टेस्ट', restInFull: 'इस अध्याय का बाकी हिस्सा पूरे कोर्स में है', restInFullSub: 'टूल्स, लाइव ट्रेनिंग, क्विज़। एक साल के लिए ₹99।',
-  playFilm: 'वीडियो चलाएं', watchAgain: 'फिर से देखें', pause: 'रोकें', playBtn: 'चलाएं', cc: 'टेक्स्ट', sound: 'ऑडियो', fullscreen: 'फुल स्क्रीन', footage: 'फुटेज: Pexels.',
+  playFilm: 'वीडियो चलाएं', watchAgain: 'फिर से देखें', pause: 'रोकें', filmResume: 'आगे देखें', playBtn: 'चलाएं', cc: 'टेक्स्ट', sound: 'ऑडियो', fullscreen: 'फुल स्क्रीन', footage: 'फुटेज: Pexels.',
   prompts: n => `${n} प्रॉम्प्ट्स`, readyPromptsSub: 'कॉपी करें। [ब्रैकेट] वाले हिस्सों को बदलें। किसी भी AI ऐप में पेस्ट करें। हर प्रॉम्प्ट में', forWork: 'अपने काम के लिए', forLesson: 'हर पाठ के लिए',
   role: 'भूमिका', task: 'काम', limits: 'सीमाएँ',
   friendSub: 'आपका जादूगर गाइड', tipsOn: 'नोट्स ऑन', tipsOff: 'नोट्स ऑफ', close: 'बंद करें', askFriend: 'Friend से पूछें', askPh: 'इस पाठ के बारे में पूछें…', ask: 'पूछें',

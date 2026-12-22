@@ -38,7 +38,7 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
     <p class="film-cc" aria-live="polite"></p>
     <button class="film-start" type="button"><span><i class="play-ic"></i>${label}<small class="dur"></small></span></button>
     <div class="film-bar">
-      <button type="button" data-a="play" aria-label="${(GM.t ? GM.t('pause') : 'Pause')}">${(GM.t ? GM.t('pause') : 'Pause')}</button>
+      <button type="button" data-a="play" aria-label="${(GM.t ? GM.t('pause') : 'Pause')}"><i class="pp-ic" aria-hidden="true"></i><span>${(GM.t ? GM.t('pause') : 'Pause')}</span></button>
       <span class="time">0:00</span>
       <div class="film-track" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <button type="button" data-a="cc" aria-pressed="true">${(GM.t ? GM.t('cc') : 'CC')}</button>
@@ -122,7 +122,7 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
     if (!document.body.contains(node)) return;
     started = true; playing = true; node.classList.add('playing', 'started');
     node.querySelector('.film-start').hidden = true;
-    playBtn.textContent = playBtn.ariaLabel = (GM.t ? GM.t('pause') : 'Pause');
+    setBtn(true);
     if (hasAudio) au.play().catch(err => { if (err.name === 'NotAllowedError') { pause(); node.querySelector('.film-start').hidden = false; } else noAudio(); });
     vids[front].play().catch(() => {});
     if (cur >= 0) sayLine(cur);
@@ -130,10 +130,20 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
   };
   const pause = () => {
     playing = false; node.classList.remove('playing');
-    playBtn.textContent = playBtn.ariaLabel = (GM.t ? GM.t('playBtn') : 'Play');
+    setBtn(false);
     au.pause(); vids.forEach(v => v.pause()); cancelAnimationFrame(raf);
     if (synth && !hasAudio) { sid++; synth.cancel(); }
+    // Paused part-way: show a large Resume button over the film, with the time it resumes from.
+    const at = now();
+    if (started && at > 0 && at < duration - .2) {
+      const st = node.querySelector('.film-start'); st.hidden = false;
+      st.querySelector('span').innerHTML = '<i class="play-ic"></i>' + (GM.t ? GM.t('filmResume') : 'Resume') + '<small class="dur"> · ' + fmt(at) + '</small>';
+    }
   };
+  function setBtn(on) {
+    const t = on ? (GM.t ? GM.t('pause') : 'Pause') : (GM.t ? GM.t('playBtn') : 'Play');
+    playBtn.querySelector('span').textContent = t; playBtn.ariaLabel = t; playBtn.classList.toggle('is-paused', !on);
+  }
   const finish = () => {
     pause(); clock = duration;
     const st = node.querySelector('.film-start'); st.hidden = false;
@@ -145,8 +155,10 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
   au.addEventListener('loadedmetadata', () => { if (isFinite(au.duration)) duration = au.duration; });
   au.addEventListener('ended', finish);
   au.addEventListener('error', () => { if (hasAudio && au.getAttribute('src')) { clock = au.currentTime || 0; noAudio(); } });
-  node.querySelector('.film-start').onclick = () => { if (!started || clock === 0) seek(0); play(); };
+  node.querySelector('.film-start').onclick = () => { if (!started || now() === 0) seek(0); play(); };
   playBtn.onclick = () => playing ? pause() : play();
+  // Tap or click the picture to pause; tap again (or the Resume button) to carry on.
+  layer.addEventListener('click', e => { if (started && !e.target.closest('button,a,input')) { playing ? pause() : play(); } });
   node.querySelector('[data-a=cc]').onclick = e => { const on = node.classList.toggle('no-cc'); e.target.setAttribute('aria-pressed', !on); };
   node.querySelector('[data-a=mute]').onclick = e => {
     if (hasAudio) { au.muted = !au.muted; e.target.setAttribute('aria-pressed', !au.muted); return; }

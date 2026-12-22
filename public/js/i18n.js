@@ -50,7 +50,7 @@ const EN = {
   wantFull: 'Want the full lesson?', wantFullSub: 'Unlock all lessons, games and AI practice for ₹99 a year.',
   checkTitle: 'Check your understanding', correct: 'Correct. ', notQuite: 'Not quite. ', scored: (r, t) => `You scored ${r} of ${t}.`, lessonDone: n => `Lesson ${n} is complete.`,
   quickCheck: 'Quick check', restInFull: 'The rest of this chapter is in the full course', restInFullSub: 'Tools, live practice and the quiz. ₹99 for a full year.',
-  playFilm: 'Play the film', watchAgain: 'Watch again', pause: 'Pause', playBtn: 'Play', cc: 'CC', sound: 'Sound', fullscreen: 'Full screen', footage: 'Footage from Pexels contributors.',
+  playFilm: 'Play the film', watchAgain: 'Watch again', pause: 'Pause', filmResume: 'Resume', playBtn: 'Play', cc: 'CC', sound: 'Sound', fullscreen: 'Full screen', footage: 'Footage from Pexels contributors.',
   prompts: n => `${n} prompts`, readyPromptsSub: 'Copy. Change the [brackets]. Paste into any AI app. Every prompt has', forWork: 'For your work', forLesson: 'For each lesson',
   role: 'Role', task: 'Task', limits: 'Limits',
   // Friend
@@ -92,7 +92,7 @@ const TA = {
   wantFull: 'முழு பாடம் வேண்டுமா?', wantFullSub: 'எல்லா பாடங்கள், விளையாட்டுகள், AI பயிற்சி: ஒரு வருடத்துக்கு ₹99.',
   checkTitle: 'உங்கள் புரிதலைச் சோதியுங்கள்', correct: 'சரி! ', notQuite: 'இல்லை. ', scored: (r, t) => `${t}-ல் ${r} சரி.`, lessonDone: n => `பாடம் ${n} முடிந்தது.`,
   quickCheck: 'சிறு சோதனை', restInFull: 'இந்த அத்தியாயத்தின் மீதி முழு பாடத்திட்டத்தில் உள்ளது', restInFullSub: 'கருவிகள், நேரடி பயிற்சி, வினாடி வினா. ஒரு வருடத்துக்கு ₹99.',
-  playFilm: 'படத்தை இயக்கு', watchAgain: 'மீண்டும் பார்', pause: 'நிறுத்து', playBtn: 'இயக்கு', cc: 'உரை', sound: 'ஒலி', fullscreen: 'முழுத் திரை', footage: 'காட்சிகள்: Pexels.',
+  playFilm: 'படத்தை இயக்கு', watchAgain: 'மீண்டும் பார்', pause: 'இடைநிறுத்து', filmResume: 'தொடர்ந்து பார்', playBtn: 'இயக்கு', cc: 'உரை', sound: 'ஒலி', fullscreen: 'முழுத் திரை', footage: 'காட்சிகள்: Pexels.',
   prompts: n => `${n} ப்ராம்ப்ட்கள்`, readyPromptsSub: 'நகலெடுங்கள். [அடைப்புக்குறி] பகுதிகளை மாற்றுங்கள். எந்த AI ஆப்பிலும் ஒட்டுங்கள். ஒவ்வொரு ப்ராம்ப்டிலும்', forWork: 'உங்கள் வேலைக்கு', forLesson: 'ஒவ்வொரு பாடத்துக்கும்',
   role: 'பங்கு', task: 'வேலை', limits: 'வரம்பு',
   friendSub: 'உங்கள் மந்திரவாதி வழிகாட்டி', tipsOn: 'குறிப்புகள் ஆன்', tipsOff: 'குறிப்புகள் ஆஃப்', close: 'மூடு', askFriend: 'Friend-இடம் கேளுங்கள்', askPh: 'இந்தப் பாடம் பற்றி கேளுங்கள்…', ask: 'கேள்',

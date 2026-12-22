@@ -35,7 +35,7 @@ GM.L10N['zh'] = {
   wantFull: '想要完整课程吗？', wantFullSub: '所有课程、游戏、AI 练习：一年仅需 ₹99。',
   checkTitle: '测试你的理解', correct: '对！', notQuite: '不对。', scored: (r, t) => `${t} 中答对 ${r} 题。`, lessonDone: n => `第 ${n} 课已完成。`,
   quickCheck: '小测试', restInFull: '本章剩余内容在完整课程中', restInFullSub: '工具、实操练习、小测验。一年仅需 ₹99。',
-  playFilm: '播放视频', watchAgain: '重看', pause: '暂停', playBtn: '播放', cc: '文字', sound: '音频', fullscreen: '全屏', footage: '素材来源：Pexels。',
+  playFilm: '播放视频', watchAgain: '重看', pause: '暂停', filmResume: '继续播放', playBtn: '播放', cc: '文字', sound: '音频', fullscreen: '全屏', footage: '素材来源：Pexels。',
   prompts: n => `${n} 个 Prompt`, readyPromptsSub: '复制。修改 [括号] 中的内容。粘贴到任何 AI 应用中。每个 Prompt 都有', forWork: '用于你的工作', forLesson: '针对每一课',
   role: '角色', task: '任务', limits: '限制',
   friendSub: '你的魔法向导', tipsOn: '开启提示', tipsOff: '关闭提示', close: '关闭', askFriend: '问问 Friend', askPh: '询问关于这节课的内容…', ask: '提问',
