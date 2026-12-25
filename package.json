@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "prod": "node -e \"process.env.NODE_ENV='production'; require('./server.js')\"",
-    "test-email": "node server.js --test-email"
+    "test-email": "node server.js --test-email",
+    "check-course": "node tools/check_course.cjs",
+    "check-screens": "node tools/course_screens.mjs"
   },
   "engines": {
     "node": ">=18"

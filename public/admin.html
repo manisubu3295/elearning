@@ -126,6 +126,7 @@
         <p>For support: a payment that did not unlock, a free pass, or a refund. Giving Plus is free for the learner: choose how long. It is added on top of any time they have left. Removing it ends access now.</p>
         <form class="row" id="pf">
           <input class="field" id="pe" type="email" placeholder="learner@example.com" required>
+          <select class="field" id="pcourse" aria-label="Which course"><option value="ai">The Guessing Machine</option></select>
           <select class="field" id="pmonths" aria-label="How long">
             <option value="1">1 month</option>
             <option value="3">3 months</option>
@@ -142,7 +143,7 @@
         <h2>Correct a certificate name</h2>
         <p>Learners email info@aadhiraiinnovations.com when their name is misspelled. Check the request comes from the email on the certificate, then type the corrected name. The certificate ID and verify link stay the same; the old name is kept in the record.</p>
         <form class="row" id="cf">
-          <input class="field" id="cid" type="text" maxlength="80" placeholder="Certificate ID (GM-…) or learner email" required>
+          <input class="field" id="cid" type="text" maxlength="80" placeholder="Certificate ID (GM-…, SS-…) or learner email" required>
           <input class="field" id="cnm" type="text" maxlength="60" placeholder="Corrected full name" required>
           <input class="field" id="cnote" type="text" maxlength="200" placeholder="Reason (for your records)">
           <button class="btn gold" type="submit">Correct name</button>
@@ -222,6 +223,8 @@
       ['Certificates', num(k.certificates), `${pct(k.certificates, k.activePlus + k.expired)} of Plus learners finished`],
       ['Average rating', k.rating == null ? '–' : k.rating + ' / 5', `${num(k.feedback)} ${k.feedback === 1 ? 'review' : 'reviews'}`],
     ].map(([l, v, s, c]) => `<div class="kpi ${c || ''}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join('');
+    const cn = id => (d.courses.find(c => c.id === (id || 'ai')) || { title: id }).title, was = $('#pcourse').value;
+    $('#pcourse').innerHTML = d.courses.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join(''); $('#pcourse').value = was;
     drawCharts();
     $('#daytable').innerHTML = table([...d.days].reverse(), [['Date', r => dshort(r.date)], ['Sign-ups', r => num(r.signups), 'num'], ['Signed in', r => num(r.signins), 'num'], ['Payments', r => num(r.payments), 'num'], ['Revenue', r => rs(r.revenue), 'num'], ['Certificates', r => num(r.completions), 'num']]);
     const top = d.funnel[0].n;
@@ -231,13 +234,13 @@
     $('#fbsum').innerHTML = k.feedback ? `<p class="sub" style="margin:.4rem 0 0">${pct(k.easyYes, k.feedback)} said the course was easy to understand. ${pct(k.recommendYes, k.feedback)} would tell a friend.</p>` : '';
     const easyT = { yes: 'Easy: yes', mostly: 'Easy: mostly', no: 'Easy: no' }, recT = { yes: 'Would recommend', maybe: 'Might recommend', no: 'Would not recommend' };
     $('#fblist').innerHTML = d.feedback.length ? d.feedback.map(f => `<article class="fbi"><header><b>${esc(f.name || f.email)}</b><span class="st" aria-label="${f.rating} out of 5">${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}</span>
-      ${f.easy ? `<span class="tag">${easyT[f.easy]}</span>` : ''}${f.recommend ? `<span class="tag">${recT[f.recommend]}</span>` : ''}${f.publicOk ? '<span class="tag ok">OK to show</span>' : ''}<span>${esc(day(f.at))}${f.lang === 'ta' ? ', Tamil' : ''}</span></header>
+      ${f.easy ? `<span class="tag">${easyT[f.easy]}</span>` : ''}${f.recommend ? `<span class="tag">${recT[f.recommend]}</span>` : ''}${f.publicOk ? '<span class="tag ok">OK to show</span>' : ''}<span>${esc(day(f.at))}${f.lang === 'ta' ? ', Tamil' : ''}, ${esc(cn(f.course))}</span></header>
       ${f.best ? `<p><i>Helped most:</i> ${esc(f.best)}</p>` : ''}${f.improve ? `<p><i>Improve:</i> ${esc(f.improve)}</p>` : ''}<p><i>${esc(f.email)}</i></p></article>`).join('') : '<p>No feedback yet. It appears here when learners finish the course.</p>';
-    $('#expiring').innerHTML = table(d.expiring, [['Email', r => r.email], ['Plus ends', r => day(r.expiresAt)], ['Days left', r => r.daysLeft, 'num']]);
-    $('#paid').innerHTML = table(d.recentPaid, [['Email', r => r.email], ['Paid', r => when(r.paidAt)], ['Amount', r => r.amount ? rs(r.amount) : 'free', 'num'], ['How', r => ({ checkout: 'Razorpay', webhook: 'Razorpay (webhook)', admin: 'Given by admin', 'dev-unlock': 'Testing unlock' }[r.via] || r.via || '')], ['Plus until', r => day(r.until)], ['Payment ID', r => r.paymentId]]);
-    $('#orders').innerHTML = table(d.recentOrders, [['Order', r => r.id], ['Email', r => r.email], ['Amount', r => rs(r.amount / 100), 'num'], ['Status', r => r.status], ['Created', r => when(r.at)]]);
+    $('#expiring').innerHTML = table(d.expiring, [['Email', r => r.email], ['Course', r => cn(r.course)], ['Plus ends', r => day(r.expiresAt)], ['Days left', r => r.daysLeft, 'num']]);
+    $('#paid').innerHTML = table(d.recentPaid, [['Email', r => r.email], ['Course', r => cn(r.course)], ['Paid', r => when(r.paidAt)], ['Amount', r => r.amount ? rs(r.amount) : 'free', 'num'], ['How', r => ({ checkout: 'Razorpay', webhook: 'Razorpay (webhook)', admin: 'Given by admin', 'dev-unlock': 'Testing unlock' }[r.via] || r.via || '')], ['Plus until', r => day(r.until)], ['Payment ID', r => r.paymentId]]);
+    $('#orders').innerHTML = table(d.recentOrders, [['Order', r => r.id], ['Email', r => r.email], ['Course', r => cn(r.course)], ['Amount', r => rs(r.amount / 100), 'num'], ['Status', r => r.status], ['Created', r => when(r.at)]]);
     const c = d.config;
-    $('#cfg').innerHTML = [`Email: ${c.email}`, `Payments: ${c.payments ? 'on' : 'off'}`, `Gemini AI: ${c.gemini ? 'on' : 'off'}`, `Mode: ${c.prod ? 'production' : 'development'}${c.devUnlock ? ' (testing unlock ON)' : ''}`].map(t => `<li>${esc(t)}</li>`).join('');
+    $('#cfg').innerHTML = [`Email: ${c.email}`, `Payments: ${c.payments ? 'on' : 'off'}`, `Gemini AI: ${c.gemini ? 'on' : 'off'}`, `Courses: ${d.courses.map(x => `${x.title} (${x.plus} Plus, ${x.certificates} certificates)`).join('; ')}`, `Mode: ${c.prod ? 'production' : 'development'}${c.devUnlock ? ' (testing unlock ON)' : ''}`].map(t => `<li>${esc(t)}</li>`).join('');
   }
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawCharts, 150); });
   $('#lf').onsubmit = async e => { e.preventDefault(); token = $('#tok').value.trim(); try { await load(); sessionStorage.setItem('gm_admin', token); } catch (er) { $('#lm').textContent = er.status === 401 ? 'That token is not right, or ADMIN_TOKEN is not set (24+ characters) on the server.' : er.message; } };
@@ -252,7 +255,7 @@
     e.preventDefault();
     try { const u = await api('/api/admin/user?email=' + encodeURIComponent($('#em').value.trim()));
       const status = u.active ? `Plus until ${day(u.expiresAt)} (${u.daysLeft} days left)` : u.expiresAt ? `Plus ended ${day(u.expiresAt)}` : 'Free trial';
-      $('#who').innerHTML = `<p><b>${esc(u.email)}</b>: ${esc(status)}. Joined ${esc(day(u.createdAt))}. Last signed in ${esc(when(u.lastLogin)) || 'never'} (${u.logins || 0} sign-ins). Lessons done: ${u.progress.done.length + u.progress.deepDone.length}.${u.cert ? ` Certificate <a href="${esc(u.cert.url)}" target="_blank" rel="noopener">${esc(u.cert.id)}</a>.` : ''}${u.feedback ? ` Rated ${u.feedback.rating}/5.` : ''}</p>
+      $('#who').innerHTML = `<p><b>${esc(u.email)}</b>: ${esc(status)}. Joined ${esc(day(u.createdAt))}. Last signed in ${esc(when(u.lastLogin)) || 'never'} (${u.logins || 0} sign-ins). Lessons done: ${u.progress.done.length + u.progress.deepDone.length}.${u.cert ? ` Certificate <a href="${esc(u.cert.url)}" target="_blank" rel="noopener">${esc(u.cert.id)}</a>.` : ''}${u.feedback ? ` Rated ${u.feedback.rating}/5.` : ''}</p>${(u.others || []).map(o => `<p><b>${esc(o.title)}</b>: ${o.active ? `Plus until ${esc(day(o.expiresAt))}` : o.expiresAt ? `Plus ended ${esc(day(o.expiresAt))}` : 'Free trial'}. Lessons done: ${o.progress.done.length + o.progress.deepDone.length}.${o.cert ? ` Certificate <a href="${esc(o.cert.url)}" target="_blank" rel="noopener">${esc(o.cert.id)}</a>.` : ''}</p>`).join('')}
         <details class="tv"><summary>All details</summary><pre class="u">${esc(JSON.stringify(u, null, 2))}</pre></details>`;
       $('#pe').value = u.email;
     } catch (er) { $('#who').innerHTML = `<p class="msg err">${esc(er.message)}</p>`; }
@@ -260,9 +263,10 @@
   document.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => {
     const email = $('#pe').value.trim(), plan = b.dataset.plan;
     if (!email) return $('#pe').focus();
+    const course = $('#pcourse').value, cname = $('#pcourse').selectedOptions[0].textContent;
     const months = Number($('#pmonths').value), len = months === 12 ? '1 year' : months + (months === 1 ? ' month' : ' months');
-    if (!confirm(`${plan === 'plus' ? `Give ${len} of free Plus to` : 'End Plus now for'} ${email}?`)) return;
-    try { const r = await api('/api/admin/plan', { email, plan, months, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
+    if (!confirm(`${plan === 'plus' ? `Give ${len} of free Plus to` : 'End Plus now for'} ${email} (${cname})?`)) return;
+    try { const r = await api('/api/admin/plan', { email, plan, months, course, note: $('#pn').value }); $('#pm').className = 'msg'; $('#pm').textContent = r.plan === 'plus' ? `Done: ${email} has Plus for ${cname} until ${day(r.expiresAt)}.` : `Done: ${email} is back on the free trial.`; load(); }
     catch (er) { $('#pm').className = 'msg err'; $('#pm').textContent = er.message; }
   });
   $('#cf').onsubmit = async e => {

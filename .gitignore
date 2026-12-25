@@ -10,3 +10,5 @@ __pycache__/
 
 # Quiz questions and answers: never in the public repository. Deploy this file separately.
 content/quiz-bank.json
+content/courses/*/quiz-bank.json
+content/courses/*/lines.*.json

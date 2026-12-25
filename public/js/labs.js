@@ -51,6 +51,9 @@ function shell(title, how) {
   return { node, body: node.querySelector('.lab-body') };
 }
 
+// Every ready prompt has the same three parts (simple.js sets the same helper for the AI course).
+GM.rtl ||= (role, task, limits) => `ROLE: You are ${role}.\nTASK: ${task}\nLIMITS: ${limits ? limits + ' ' : ''}If you are not sure about anything, say "I am not sure". Do not guess or make things up.`;
+
 GM.LABS = {
 /* ---------------- 1. next word ---------------- */
 nextword() {

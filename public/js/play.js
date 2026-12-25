@@ -11,6 +11,7 @@ const SW = {
   en: { better: c => `✗ Better: ${c}. `, total: (r, n) => `You got ${r} of ${n}.`, sofar: (r, n) => `${r} of ${n} so far` },
   ta: { better: c => `✗ சரியானது: ${c}. `, total: (r, n) => `${n}-இல் ${r} சரி.`, sofar: (r, n) => `இதுவரை ${n}-இல் ${r}` },
   hi: { better: c => `✗ सही: ${c}. `, total: (r, n) => `${n} में से ${r} सही।`, sofar: (r, n) => `अब तक ${n} में से ${r}` },
+  ms: { better: c => `✗ Lebih baik: ${c}. `, total: (r, n) => `Anda betul ${r} daripada ${n}.`, sofar: (r, n) => `${r} daripada ${n} setakat ini` },
   zh: { better: c => `✗ 更好的答案：${c}。`, total: (r, n) => `答对 ${r} / ${n}。`, sofar: (r, n) => `目前答对 ${r} / ${n}` },
 };
 function sorter(node, items, choices, tones) {
@@ -43,6 +44,7 @@ function bars(container, list) {
   container.innerHTML = list.map(([w, p, hl]) => `<div class="bar${hl ? ' hl' : ''}" style="cursor:default"><div class="fill" style="width:${p}%"></div><span>${esc(w)}</span><span>${p}%</span></div>`).join('');
 }
 
+GM.playKit = { box, sorter, h, esc, shuffle };   // building blocks for template courses
 GM.PLAY = {
 /* 1 ----------------------------------------------------------- */
 nextwordTree: {

@@ -125,8 +125,8 @@ F.say = (text, opts = {}) => {
 F.setContext = (ctx) => { if (!F.ctx || F.ctx.module?.id !== ctx.module?.id) F.history = []; F.ctx = ctx; };
 
 F.onStep = (m, step, extra = {}) => {
-  const TF = GM.lang?.() !== 'en' && GM.LANG_FRIEND;
-  const msgs = TF ? { locked: TF.locked(m.id), film: TF.film(m.id, m.title), learn: TF.learn, play: GM.PLAY[GM.PLAY_FOR[m.id]].hint, lab: TF.lab, check: TF.check(5) } : {
+  const TF = GM.PACK?.friend || (GM.lang?.() !== 'en' && GM.LANG_FRIEND);
+  const msgs = TF ? { locked: TF.locked(GM.PACK ? GM.lessonNo('m' + m.id) : m.id), film: TF.film(GM.PACK ? GM.lessonNo('m' + m.id) : m.id, m.title), learn: TF.learn, play: GM.PLAY[GM.PLAY_FOR[m.id]].hint, lab: TF.lab, check: TF.check(5) } : {
     locked: `This is a free preview of lesson ${m.id}. Unlock all lessons for ₹99.`,
     film: `Lesson ${m.id}: **${m.title}**. Press play. It takes about a minute.`,
     learn: 'Three key points. Each one shows how it works and a real example. Then a true story and a prompt you can copy.',
@@ -139,24 +139,24 @@ F.onStep = (m, step, extra = {}) => {
 };
 
 F.next = () => {
-  const c = F.ctx; if (!c?.module) return F.say('Pick any module from the list on the left to begin.');
-  if (c.nextStep) return F.say(`Next is **${c.nextStep.label}**.`, { actions: [{ label: `Go to ${c.nextStep.label}`, run: c.goNextStep }] });
+  const c = F.ctx; if (!c?.module) return F.say(GM.t('frPick'));
+  if (c.nextStep) return F.say(GM.t('frNext', c.nextStep.label), { actions: [{ label: GM.t('frGo', c.nextStep.label), run: c.goNextStep }] });
   const key = typeof c.module.id === 'number' ? 'm' + c.module.id : c.module.id, nx = GM.nextAfter?.(key);
-  if (nx) F.say(`Next: **${nx.title}**.`, { actions: [{ label: 'Open the next lesson', run: () => { location.hash = nx.key; } }] });
-  else F.say('That\'s the last lesson. Your final project and certificate are next.', { actions: [{ label: 'Go to the certificate', run: () => { location.hash = 'certificate'; } }] });
+  if (nx) F.say(GM.t('frNextL', nx.title), { actions: [{ label: GM.t('frOpen'), run: () => { location.hash = nx.key; } }] });
+  else F.say(GM.t('frLast'), { actions: [{ label: GM.t('frCert'), run: () => { location.hash = 'certificate'; } }] });
 };
 
 F.system = () => {
   const c = F.ctx;
   const lesson = c?.module ? strip(c.module.body).slice(0, 3500) : '';
-  return `You are "Friend", a warm, playful magician who guides learners through "The Guessing Machine", a premium AI course for non-technical people.
-Rules: very simple English (like talking to a first-year college student or a shop owner), short sentences, everyday examples (coffee, sport, travel, shopping, family). Under 100 words unless asked for more. ${({ ta: 'The learner chose the Tamil version of the course: reply in simple spoken Tamil, in Tamil script, keeping English tech words like AI, prompt, token in English letters. ', hi: 'The learner chose the Hindi version of the course: reply in simple spoken Hindi, in Devanagari script, keeping English tech words like AI, prompt, token in English letters. ', zh: 'The learner chose the Chinese version of the course: reply in simple Simplified Chinese, keeping English tech words like AI, prompt, token in English letters. ' })[GM.lang?.()] || ''}Reply in the language the learner writes in; if they ask for Tamil or Hindi, use Tamil or Devanagari script unless they write in Tanglish. Explain any jargon. If asked something unrelated to AI or the course, answer in one line and gently steer back. Never ask for personal data. You may add one light magic flourish (like "Abracadabra:") at most, then explain plainly; never let the act get in the way of a clear answer.
+  return `You are "Friend", a warm, playful magician who guides learners through "${GM.COURSE?.title || 'The Guessing Machine'}", a premium ${GM.COURSE?.topic || 'AI'} course for non-technical people.${GM.COURSE?.friendRules ? ' ' + GM.COURSE.friendRules : ''}
+Rules: very simple English (like talking to a first-year college student or a shop owner), short sentences, everyday examples (coffee, sport, travel, shopping, family). Under 100 words unless asked for more. ${({ ta: 'The learner chose the Tamil version of the course: reply in simple spoken Tamil, in Tamil script, keeping English tech words like AI, prompt, token in English letters. ', hi: 'The learner chose the Hindi version of the course: reply in simple spoken Hindi, in Devanagari script, keeping English tech words like AI, prompt, token in English letters. ', zh: 'The learner chose the Chinese version of the course: reply in simple Simplified Chinese, keeping English tech words like AI, prompt, token in English letters. ', ms: 'The learner chose the Malay version of the course: reply in simple Malay (Bahasa Melayu). ' })[GM.lang?.()] || ''}Reply in the language the learner writes in; if they ask for Tamil or Hindi, use Tamil or Devanagari script unless they write in Tanglish. Explain any jargon. If asked something unrelated to ${GM.COURSE ? 'the course' : 'AI or the course'}, answer in one line and gently steer back. Never ask for personal data. You may add one light magic flourish (like "Abracadabra:") at most, then explain plainly; never let the act get in the way of a clear answer.
 ${c?.module ? `The learner is in module ${c.module.id} "${c.module.title}" (${c.module.summary}), on the "${c.stepLabel}" step.\nLesson content for reference: """${lesson}"""` : ''}`;
 };
 
 F.ask = async (shown, prompt = shown) => {
   if (GM.plan() === 'trial' && GM.store.get('friendAsks', 0) >= 6) {
-    F.say('You\'ve used the questions included in the free trial. The full course gives you unlimited conversations with me.', { actions: [{ label: 'Unlock the full course', run: () => GM.startCheckout(GM.PAID_PLAN) }] });
+    F.say(GM.t('frOut'), { actions: [{ label: GM.t('unlockFull'), run: () => GM.startCheckout(GM.PAID_PLAN) }] });
     return;
   }
   if (!el().classList.contains('open')) F.toggle(true);
@@ -206,7 +206,7 @@ F.trick = (key, force = false) => {
 F.welcome = () => {
   if (GM.store.get('welcomed', false)) return false;
   GM.store.set('welcomed', true);
-  const TF = GM.lang?.() !== 'en' && GM.LANG_FRIEND;
+  const TF = GM.PACK?.friend || (GM.lang?.() !== 'en' && GM.LANG_FRIEND);
   if (TF) { F.say(TF.welcome1); F.say(TF.welcome2, { actions: [{ label: TF.begin, run: () => F.say(TF.beginReply) }] }); return true; }
   F.say('Vanakkam, and welcome. I\'m **Friend**, your magician guide. I\'ll walk beside you through the whole course: what to do next, what something means, or a quick question in Tamil, Hindi or English.');
   F.say('Every lesson has 5 steps: **Watch**, **Learn**, **Play**, **Try with AI**, **Quiz**. Simple and short.', {

@@ -16,7 +16,7 @@ GM.pickVoice = () => {
 window.speechSynthesis?.getVoices();
 window.speechSynthesis?.addEventListener?.('voiceschanged', () => {});
 // Recorded narration: Tamil files live in /media/voice/ta/. A film with no recording falls back to the device voice.
-const voiceDir = () => { const L = GM.lang?.() || 'en'; return L === 'en' ? '/media/voice/' : `/media/voice/${L}/`; };
+const voiceDir = () => { const L = GM.lang?.() || 'en'; if (GM.COURSE_KEY) return `/media/voice/${GM.COURSE_KEY}/${L}/`; return L === 'en' ? '/media/voice/' : `/media/voice/${L}/`; };
 // The recording's length goes in the link, so a re-recorded file is never served from an old browser cache.
 GM.voiceUrl = key => voiceDir() + key + '.m4a?d=' + (timingsCache?.[key]?.duration || 0);
 GM.loadTimings = async () => {
@@ -25,6 +25,8 @@ GM.loadTimings = async () => {
   return timingsCache;
 };
 
+// Letters to read; a Chinese character takes about as long as three letters.
+const secsOf = t => t.length + 2 * (t.match(/[\u3400-\u9fff]/g) || []).length;
 GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = {}) {
   const node = document.createElement('div');
   node.className = 'film';
@@ -50,7 +52,7 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
   const layer = node.querySelector('.film-layer'), cc = node.querySelector('.film-cc');
   const au = node.querySelector('audio'), track = node.querySelector('.film-track'), fill = track.querySelector('i');
   const playBtn = node.querySelector('[data-a=play]'), timeEl = node.querySelector('.time');
-  const lens = scenes.map(s => s.line.length), total = lens.reduce((a, b) => a + b, 0);
+  const lens = scenes.map(s => secsOf(s.line)), total = lens.reduce((a, b) => a + b, 0);
 
   // Scene start times: from the narration analysis if present, otherwise estimated from text length.
   let duration = timing?.duration || total / 13;
@@ -120,6 +122,7 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
   };
   const play = () => {
     if (!document.body.contains(node)) return;
+    document.dispatchEvent(new Event('gm:film-play'));   // the screen reader goes quiet
     started = true; playing = true; node.classList.add('playing', 'started');
     node.querySelector('.film-start').hidden = true;
     setBtn(true);
@@ -129,10 +132,11 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
     last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
   };
   const pause = () => {
+    const was = playing;
     playing = false; node.classList.remove('playing');
     setBtn(false);
     au.pause(); vids.forEach(v => v.pause()); cancelAnimationFrame(raf);
-    if (synth && !hasAudio) { sid++; synth.cancel(); }
+    if (synth && !hasAudio && was) { sid++; synth.cancel(); }
     // Paused part-way: show a large Resume button over the film, with the time it resumes from.
     const at = now();
     if (started && at > 0 && at < duration - .2) {
@@ -189,7 +193,7 @@ GM.film = function (scenes, { audio, timing, label = 'Play the film', onEnd } = 
 GM.moduleScenes = (m) => {
   const e = GM.EXTRA[m.id], frames = GM.STORIES[m.id] || [], clips = e.clips;
   return [
-    { type: 'title', clip: clips[0], kicker: `Module ${m.id}`, title: m.title, line: e.intro },
+    { type: 'title', clip: clips[0], kicker: GM.PACK ? `${GM.t('lesson')} ${GM.lessonNo('m' + m.id)}` : `Module ${m.id}`, title: m.title, line: e.intro },
     ...frames.map((f, i) => ({ type: 'card', clip: clips[(i + 1) % clips.length], html: f.html, line: f.cap })),
     { type: 'quote', clip: clips[0], line: e.outro },
   ];

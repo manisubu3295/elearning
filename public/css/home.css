@@ -78,6 +78,20 @@
 .eh-head h2 { font: 500 clamp(2rem, 3.6vw, 2.9rem)/1.1 var(--display); letter-spacing: -.02em; margin: 0; }
 .eh-head p { margin: 0; color: var(--e-muted); max-width: 46ch; justify-self: end; line-height: 1.6; }
 
+/* Category heading above its courses */
+.eh-filter { display: flex; flex-wrap: wrap; gap: .8rem 1.2rem; align-items: center; margin-bottom: 1.6rem; }
+.eh-chips { display: flex; flex-wrap: wrap; gap: .6rem; }
+.eh-chip { min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--e-rule); border-radius: var(--e-r); background: #fff; color: var(--e-ink); font: 600 .95rem var(--body); cursor: pointer; }
+.eh-chip span { font-weight: 500; opacity: .65; margin-left: .25rem; }
+.eh-chip:hover { border-color: var(--e-ink); }
+.eh-chip[aria-pressed="true"] { background: var(--e-ink); border-color: var(--e-ink); color: #fff; }
+.eh-search { flex: 1 1 240px; max-width: 360px; margin-left: auto; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--e-rule); border-radius: var(--e-r); font: 400 1rem var(--body); color: var(--e-text); }
+.eh-cat-note { flex-basis: 100%; margin: 0; color: var(--e-muted); line-height: 1.6; }
+.eh-cat-note[hidden], .eh-course[hidden], .eh-soon[hidden] { display: none; }
+.eh-none { margin: 0; color: var(--e-muted); }
+#catalog { display: grid; gap: 1.4rem; }
+#catalog > * { margin-top: 0; }
+
 /* Course programme panel */
 .eh-course { display: grid; grid-template-columns: 5fr 7fr; border: 1px solid var(--e-rule); border-radius: var(--e-r); overflow: hidden; background: #fff; }
 .eh-course-media { position: relative; display: block; min-height: 100%; background: var(--e-ink); }

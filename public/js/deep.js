@@ -470,7 +470,7 @@ const L = {
 
 /* ---------- render ---------- */
 GM.renderDeep = (ch, { locked, onDone, num, stage, done } = {}) => {
-  const wrap = h(`<article class="deep"><header class="deep-head"><p class="mod-meta">${num ? `${GM.t('lesson')} ${num} · ` : ''}${stage || GM.t('underHood')} · ${ch.mins} min</p><h1 class="mod-title">${ch.title}</h1><p class="mod-sum">${ch.sub}</p></header></article>`);
+  const wrap = h(`<article class="deep"><header class="deep-head"><p class="mod-meta">${num ? `${GM.t('lesson')} ${num} · ` : ''}${stage || GM.t('underHood')} · ${ch.mins} ${{ ta: 'நிமிடம்', hi: 'मिनट', zh: '分钟', ms: 'minit' }[GM.lang()] || 'min'}</p><h1 class="mod-title">${ch.title}</h1><p class="mod-sum">${ch.sub}</p></header></article>`);
   const beats = locked ? ch.beats.slice(0, 3) : ch.beats;
   beats.forEach(b => {
     let n;

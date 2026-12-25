@@ -87,6 +87,7 @@ const FREE_MONTHS = [1, 3, 6, 12];   // lengths an admin can give as free access
 const today = () => new Date().toISOString().slice(0, 10);
 // Plus lasts ACCESS_DAYS from payment. Older accounts paid before expiry existed get a year from their payment date.
 for (const u of Object.values(db.users)) if (u.plan === 'plus' && !u.expiresAt) u.expiresAt = addDays(u.paidAt || u.createdAt || new Date().toISOString(), ACCESS_DAYS);
+// These work on any plan record: the learner (AI course) or one entry of learner.courses (see planOf).
 const isPaid = u => u?.plan === 'plus' && !!u.expiresAt && Date.parse(u.expiresAt) > Date.now();
 const daysLeft = u => u?.expiresAt ? Math.ceil((Date.parse(u.expiresAt) - Date.now()) / DAY) : 0;
 const canRenew = u => !isPaid(u) || daysLeft(u) <= RENEW_WINDOW_DAYS;
@@ -140,6 +141,97 @@ function contentJS(name, paid) {
     if (!paid) packs.forEach((p, i) => { if (i > 0) p.prompts = p.prompts.map(([t]) => [t, '']); });
     return head + `GM.ROLE_PACKS = ${JSON.stringify(packs)};\n`;
   }
+}
+
+// ---------- template courses (content/courses/<id>): see docs/COURSE_TEMPLATE.md ----------
+// The first course ("ai") keeps its own files and its record at the top level of the learner. Every later
+// course is a folder with course.json, one text file per language and quiz-bank.json, and its record
+// (plan, progress, project) lives in learner.courses[id].
+const COURSES_DIR = path.join(CONTENT_DIR, 'courses'), TEMPLATE_DIR = path.join(CONTENT_DIR, 'templates');
+const courseCache = new Map();
+const COURSE_IDS = () => fs.existsSync(COURSES_DIR) ? fs.readdirSync(COURSES_DIR).filter(d => /^[a-z][a-z0-9-]{2,30}$/.test(d) && fs.existsSync(path.join(COURSES_DIR, d, 'course.json'))) : [];
+let courseIds = COURSE_IDS();
+function loadCourse(cid) {
+  if (!courseIds.includes(cid)) return null;
+  const dir = path.join(COURSES_DIR, cid), man = JSON.parse(fs.readFileSync(path.join(dir, 'course.json'), 'utf8'));
+  const files = ['course.json', ...man.langs.map(l => l + '.js')].map(f => path.join(dir, f));
+  const stamp = files.map(f => fs.statSync(f).mtimeMs).join('|'), hit = courseCache.get(cid);
+  if (hit && hit.stamp === stamp) return hit;
+  const text = {};
+  for (const l of man.langs) {
+    const ctx = { module: { exports: {} } }; vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(dir, l + '.js'), 'utf8'), ctx, { filename: `${cid}/${l}.js` });
+    text[l] = ctx.module.exports;
+  }
+  const en = text.en, keys = man.path.flatMap(s => s.items);
+  const c = { stamp, man, text, lessonIds: en.lessons.map(x => x.id), deepIds: en.chapters.map(x => x.id), keys,
+    hours: Math.max(1, Math.round(keys.reduce((a, k) => a + (man.minutes[k] || 0), 0) / 60)) };
+  courseCache.set(cid, c); return c;
+}
+// Which course a request is about: the X-Course header, or the AI course when there is none.
+const cidOf = req => { const c = String(req.headers['x-course'] || ''); return courseIds.includes(c) ? c : 'ai'; };
+function courseInfo(cid) {
+  if (cid !== 'ai') {
+    const c = loadCourse(cid), full = `${c.text.en.title}: ${c.text.en.subtitle}`;
+    return { cid, code: c.man.code, title: c.text.en.title, sub: c.text.en.subtitle, full, url: `/learn/${cid}`, landing: '/' + c.man.slug, free: c.man.free, lessonIds: c.lessonIds, deepIds: c.deepIds, hours: c.hours };
+  }
+  const k = loadContent();
+  return { cid, code: 'GM', title: 'The Guessing Machine', sub: 'How AI Works and How to Use It', full: COURSE, url: '/course.html', landing: '/ai-course', free: ['m1', 'm5'], lessonIds: k.MODULES.map(m => m.id), deepIds: k.deepIds, hours: k.hours };
+}
+// The learner's own record for one course: progress, final project, quiz passes.
+const acc = (u, cid) => !u || cid === 'ai' ? u : ((u.courses ||= {})[cid] ||= { plan: 'trial', progress: { done: [], deepDone: [] } });
+// The record that says whether the course is paid. "access": "shared" means another course's Plus opens it too:
+// the course named in "with" (the college courses share one payment), or the AI course when there is no "with".
+const planCid = cid => { if (cid === 'ai') return cid; const m = loadCourse(cid).man; return m.access !== 'shared' ? cid : !m.with ? 'ai' : courseIds.includes(m.with) ? m.with : cid; };
+// What a payment buys, for receipts and reminders: the course, or the name of the group it opens.
+const soldAs = cid => { const p = planCid(cid); return (p !== 'ai' && loadCourse(p).man.bundle) || courseInfo(cid).title; };
+const planOf = (u, cid) => acc(u, planCid(cid));
+// Every (learner, course) plan record, for the dashboard and reminders.
+const planRecords = () => Object.values(db.users).flatMap(u => [{ u, cid: 'ai', a: u }, ...Object.entries(u.courses || {}).filter(([c]) => courseIds.includes(c)).map(([cid, a]) => ({ u, cid, a }))]);
+// Text as a script: like JSON, but the few text helpers written as functions stay functions.
+const asJS = v => typeof v === 'function' ? `(${v})` : Array.isArray(v) ? `[${v.map(asJS).join(',')}]`
+  : v && typeof v === 'object' ? `{${Object.entries(v).filter(([, x]) => x !== undefined).map(([k, x]) => JSON.stringify(k) + ':' + asJS(x)).join(',')}}` : JSON.stringify(v ?? null);
+function coursePackJS(cid, lang, paid) {
+  const c = loadCourse(cid), en = c.text.en, L = c.text[lang] ? lang : 'en', T = c.text[L], free = c.man.free;
+  const lessons = T.lessons.map((x, i) => {
+    const E = en.lessons[i], open = paid || free.includes('m' + x.id);
+    const base = { id: x.id, title: x.title, line: x.line, intro: x.intro, frames: x.frames, outro: x.outro, see: x.see };
+    const kit = E.kit.map((k, j) => ({ title: x.kitT?.[j] || k[0], p: open ? k.slice(1) : null }));
+    if (!open) return { ...base, locked: true, kit, project: { title: x.project.title, brief: x.project.brief, fields: [], rubric: '' } };   // paid parts never leave the server
+    return { ...base, points: x.points, story: x.story, idea: x.idea, more: x.more, case: x.case, play: x.play, lab: { ...x.lab, system: E.lab.system }, kit, project: { ...x.project, rubric: E.project.rubric } };
+  });
+  const pack = { title: T.title, subtitle: T.subtitle, enTitle: en.title, stages: T.stages, lessons,
+    chapters: T.chapters.map(ch => paid || free.includes(ch.id) ? ch : { ...ch, beats: ch.beats.slice(0, 3) }),
+    packs: en.packs.map(([name, list], i) => ({ role: T.packT?.[i] || name, prompts: list.map(k => ({ title: k[0], p: paid || i === 0 ? k.slice(1) : null })) })),
+    trick: T.trick, final: { ...T.final, system: paid ? en.final.system : '' }, ui: T.ui, friend: T.friend, audio: T.audio, landing: T.landing };
+  const meta = { ...c.man, hours: c.hours, title: en.title, sub: en.subtitle };
+  return `window.GM = window.GM || {};\nGM.COURSE = ${JSON.stringify(meta)};\nGM.PACK = ${asJS(pack)};\n`;
+}
+// Pages of a template course: the course itself (/learn/<id>) and its public page (/<slug>).
+const jsonIn = o => JSON.stringify(o).replace(/</g, '\\u003c');
+function serveCoursePage(req, res, kind, cid) {
+  const c = loadCourse(cid), en = c.text.en, W = en.landing, I = courseInfo(cid), n = c.keys.length;
+  let html = fs.readFileSync(path.join(TEMPLATE_DIR, kind + '.html'), 'utf8');
+  const url = SITE_URL + I.landing, desc = cut(`${W.lede} ${n} short lessons with a certificate. ₹${PRICE_INR} for 1 year.`, 300);
+  const LN = { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी', zh: '中文', ms: 'Bahasa Melayu' };
+  const ld = { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'Course', name: I.full, description: W.lede, url, inLanguage: c.man.langs, provider: { '@type': 'Organization', name: ISSUER, url: 'https://www.aadhiraiinnovations.com' },
+      offers: { '@type': 'Offer', price: PRICE_INR, priceCurrency: 'INR', category: 'Paid', availability: 'https://schema.org/InStock', url: url + '#pricing' },
+      hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online', courseWorkload: `PT${c.hours}H` } },
+    { '@type': 'FAQPage', mainEntity: W.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
+  const vars = { title: en.title, full: I.full, desc, url, site: SITE_URL, landing: I.landing, learn: I.url, clip: c.man.heroClip, price: PRICE_INR, lessons: n, langNames: c.man.langs.map(l => LN[l]).join(', '),
+    h1: W.h1, lede: W.lede, nLang: c.man.langs.length };
+  html = html.replace(/\{\{(\w+)\}\}/g, (_, k) => esc(vars[k] ?? '')).replace('/*BOOT*/', () => `window.GM={COURSE_ID:${jsonIn(cid)},COURSE_LANGS:${jsonIn(c.man.langs)},COURSE_URL:${jsonIn(I.url)}};`).replace('/*LD*/{}', () => jsonIn(ld));
+  sendText(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'no-cache' });
+}
+// The catalogue for the home page: every template course, with this learner's progress when signed in.
+function catalogue(u, lang) {
+  return courseIds.map(cid => {
+    const c = loadCourse(cid), T = c.text[lang] || c.text.en, a = u?.courses?.[cid], p = u ? u.courses?.[planCid(cid)] || (planCid(cid) === 'ai' ? u : null) : null;
+    const items = c.keys.map((k, i) => ({ key: k, n: i + 1, title: (k[0] === 'm' ? T.lessons.find(x => 'm' + x.id === k) : T.chapters.find(x => x.id === k)).title, clip: c.man.clips[k][0] }));
+    return { id: cid, href: '/' + c.man.slug, learn: '/learn/' + cid, clip: c.man.heroClip, title: T.landing.homeTitle, short: T.title, line: T.landing.homeLine, hours: T.landing.hours, level: T.landing.level, langs: c.man.langs, free: c.man.free.length, category: c.man.category || 'ai', items,
+      plus: isPaid(p), progress: a?.progress || null };
+  });
 }
 
 // ---------- sessions ----------
@@ -276,7 +368,7 @@ async function sendMail(msg) {
 }
 const mailProvider = () => BREVO_KEY ? 'Brevo' : RESEND_KEY ? 'Resend' : (SMTP.host && SMTP.user && SMTP.pass) ? 'SMTP ' + SMTP.host : '';
 const mailReady = () => !!(mailProvider() && MAIL_FROM);
-const mailShell = (title, inner) => `<!doctype html><html><body style="margin:0;background:#EEF2F1"><div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:28px 18px"><div style="background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe6e4"><div style="background:#10282A;color:#E9D7AE;padding:16px 24px;font-size:14px;letter-spacing:1px;font-weight:bold">${ISSUER.toUpperCase()}</div><div style="padding:24px;color:#10282A"><h1 style="font-size:22px;margin:0 0 16px">${title}</h1>${inner}</div></div><p style="font-size:12px;color:#667;margin:16px 6px;line-height:1.5">${esc(COURSE)}<br><a href="${SITE_URL}" style="color:#1E5753">${SITE_URL.replace(/^https?:\/\//, '')}</a></p></div></body></html>`;
+const mailShell = (title, inner, foot = COURSE) => `<!doctype html><html><body style="margin:0;background:#EEF2F1"><div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:28px 18px"><div style="background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #dfe6e4"><div style="background:#10282A;color:#E9D7AE;padding:16px 24px;font-size:14px;letter-spacing:1px;font-weight:bold">${ISSUER.toUpperCase()}</div><div style="padding:24px;color:#10282A"><h1 style="font-size:22px;margin:0 0 16px">${title}</h1>${inner}</div></div><p style="font-size:12px;color:#667;margin:16px 6px;line-height:1.5">${esc(foot)}<br><a href="${SITE_URL}" style="color:#1E5753">${SITE_URL.replace(/^https?:\/\//, '')}</a></p></div></body></html>`;
 
 // ---------- sign in with an emailed code ----------
 const otps = new Map(); // email -> { hash, exp, tries }
@@ -316,12 +408,18 @@ async function handleOtpVerify(req, res) {
   const isNew = !db.users[email];
   const u = user(email); u.lastLogin = new Date().toISOString(); u.logins = (u.logins || 0) + 1;
   if (isNew) stat('signups'); stat('signins', 1, email); save();
-  return send(res, 200, me(u), { 'Set-Cookie': cookie(makeSession(email), 60 * 60 * 24 * 60) });
+  return send(res, 200, me(u, cidOf(req)), { 'Set-Cookie': cookie(makeSession(email), 60 * 60 * 24 * 60) });
 }
-const certOf = email => Object.values(db.certs).find(c => c.email === email) || null;
-const publicCert = c => { if (!c) return null; const k = loadContent(); return { id: c.id, name: c.name, issuedAt: c.issuedAt, course: COURSE, issuer: ISSUER, url: `${SITE_URL}/verify/${c.id}`, lessons: k.MODULES.length + k.deepIds.length, hours: k.hours, signatory: SIGNATORY.name ? SIGNATORY : null }; };
-const me = u => u ? { email: u.email, plan: isPaid(u) ? 'plus' : 'trial', paidAt: u.paidAt || null, expiresAt: u.expiresAt || null, daysLeft: isPaid(u) ? daysLeft(u) : 0,
-  expired: !isPaid(u) && !!u.expiresAt, canRenew: canRenew(u), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: u.progress, project: u.project || null, cert: publicCert(certOf(u.email)), feedback: (f => f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null)(db.feedback[u.email]) } : { email: null, plan: 'trial' };
+const certOf = (email, cid = 'ai') => Object.values(db.certs).find(c => c.email === email && (c.course || 'ai') === cid) || null;
+const publicCert = c => { if (!c) return null; const I = courseInfo(c.course && courseIds.includes(c.course) ? c.course : 'ai'); return { id: c.id, name: c.name, issuedAt: c.issuedAt, course: I.full, title: I.title, sub: I.sub, courseUrl: I.landing, issuer: ISSUER, url: `${SITE_URL}/verify/${c.id}`, lessons: I.lessonIds.length + I.deepIds.length, hours: I.hours, signatory: SIGNATORY.name ? SIGNATORY : null }; };
+const fbKey = (email, cid) => cid === 'ai' ? email : email + '|' + cid;
+const me = (u, cid = 'ai') => {
+  if (!u) return { email: null, plan: 'trial' };
+  const p = planOf(u, cid), a = acc(u, cid), f = db.feedback[fbKey(u.email, cid)];
+  return { email: u.email, plan: isPaid(p) ? 'plus' : 'trial', paidAt: p.paidAt || null, expiresAt: p.expiresAt || null, daysLeft: isPaid(p) ? daysLeft(p) : 0,
+    expired: !isPaid(p) && !!p.expiresAt, canRenew: canRenew(p), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: a.progress, project: a.project || null, cert: publicCert(certOf(u.email, cid)),
+    feedback: f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null };
+};
 
 // ---------- progress ----------
 async function handleProgress(req, res, u) {
@@ -330,21 +428,24 @@ async function handleProgress(req, res, u) {
   let p; try { p = await readBody(req, 20000); } catch (e) { return send(res, 400, { error: e.message }); }
   // Lessons count as done only when their quiz was passed on this server. A pass made before
   // signing in (free lessons) arrives as a signed token; lesson lists sent by the browser are ignored.
-  for (const t of (Array.isArray(p.passTokens) ? p.passTokens : []).slice(0, 20)) { const key = readPassToken(t); if (key) recordPass(u, key); }
-  save(); return send(res, 200, { progress: u.progress });
+  for (const t of (Array.isArray(p.passTokens) ? p.passTokens : []).slice(0, 20)) { const k = readPassToken(t); if (k) recordPass(acc(u, k.cid), k.key); }
+  save(); return send(res, 200, { progress: acc(u, cidOf(req)).progress });
 }
 
 // ---------- quizzes ----------
 // Questions live only on the server (content/quiz-bank.json). Each attempt draws a random set
 // with shuffled options, the browser never receives the answers, and grading happens here.
 const QUIZ_PASS = Math.min(100, Math.max(50, +env('QUIZ_PASS_PERCENT', '75') || 75));
-const QUIZ_SIZE = { m: 5, d: 4 }, QUIZ_WAIT_MS = 30000, FREE_QUIZ = ['m1', 'm5'];
-const QLANGS = ['en', 'ta', 'hi', 'zh'];
-let quizBank = null, quizStamp = '';
-function loadQuizBank() {
-  const f = path.join(CONTENT_DIR, 'quiz-bank.json'), st = String(fs.statSync(f).mtimeMs);
-  if (!quizBank || st !== quizStamp) { quizBank = JSON.parse(fs.readFileSync(f, 'utf8')); quizStamp = st; }
-  return quizBank;
+const QUIZ_SIZE = { m: 5, d: 4 }, QUIZ_WAIT_MS = 30000;
+const QLANGS = ['en', 'ta', 'hi', 'zh', 'ms'];
+// Chinese has no spaces between words: each character counts.
+const wordCount = s => (s.match(/[\u3400-\u9fff]|[^\s\u3400-\u9fff]+/g) || []).length;
+const quizBanks = new Map();
+function loadQuizBank(cid = 'ai') {
+  const f = cid === 'ai' ? path.join(CONTENT_DIR, 'quiz-bank.json') : path.join(COURSES_DIR, cid, 'quiz-bank.json'), st = String(fs.statSync(f).mtimeMs);
+  let b = quizBanks.get(cid);
+  if (!b || b.st !== st) quizBanks.set(cid, b = { st, data: JSON.parse(fs.readFileSync(f, 'utf8')) });
+  return b.data;
 }
 const attempts = new Map();          // attemptId -> { who, key, items: [{ id, order }], lang, at }
 const lastSet = new Map();           // who|key -> question ids of the previous attempt
@@ -352,36 +453,37 @@ const failedAt = new Map();          // who|key -> time of the last failed attem
 setInterval(() => { const old = Date.now() - 2 * 3600000; for (const [k, a] of attempts) if (a.at < old) attempts.delete(k); }, 600000).unref();
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const quizNeed = n => Math.ceil(n * QUIZ_PASS / 100);
-const passToken = key => { const p = 'pass.' + key + '.' + Date.now(); return p + '.' + hmac(p); };
+const passToken = (key, cid) => { const p = 'pass.' + (cid === 'ai' ? '' : cid + '.') + key + '.' + Date.now(); return p + '.' + hmac(p); };
 function readPassToken(t) {
-  const m = String(t || '').match(/^(pass\.([md]\d{1,2})\.(\d{10,15}))\.([a-f0-9]{64})$/);
-  if (!m || !safeEq(m[4], hmac(m[1])) || !FREE_QUIZ.includes(m[2])) return null;
-  return m[2];
+  const m = String(t || '').match(/^(pass\.(?:([a-z][a-z0-9-]{2,30})\.)?([md]\d{1,2})\.(\d{10,15}))\.([a-f0-9]{64})$/);
+  if (!m || !safeEq(m[5], hmac(m[1]))) return null;
+  const cid = m[2] || 'ai';
+  return (cid === 'ai' || courseIds.includes(cid)) && courseInfo(cid).free.includes(m[3]) ? { cid, key: m[3] } : null;
 }
 function recordPass(u, key) {
   if (key[0] === 'm') { const id = +key.slice(1); if (!u.progress.done.includes(id)) u.progress.done = [...u.progress.done, id].sort((a, b) => a - b); }
   else if (!u.progress.deepDone.includes(key)) u.progress.deepDone = [...u.progress.deepDone, key];
   (u.quizPasses ||= {})[key] ||= new Date().toISOString();
 }
-const quizKeyOk = key => /^(m\d{1,2}|d\d)$/.test(key) && !!loadQuizBank()[key];
+const quizKeyOk = (key, cid) => /^(m\d{1,2}|d\d)$/.test(key) && !!loadQuizBank(cid)[key];
 async function handleQuizStart(req, res, u) {
   let p; try { p = await readBody(req, 2048); } catch (e) { return send(res, 400, { error: e.message }); }
-  const key = String(p.lesson || ''), lang = QLANGS.includes(p.lang) ? p.lang : 'en';
-  if (!quizKeyOk(key)) return send(res, 404, { error: 'No quiz for this lesson.' });
-  if (!FREE_QUIZ.includes(key) && !isPaid(u)) return send(res, 403, { error: 'This quiz comes with the full course.' });
-  const who = u ? u.email : 'ip:' + ipOf(req), wk = who + '|' + key;
+  const key = String(p.lesson || ''), lang = QLANGS.includes(p.lang) ? p.lang : 'en', cid = cidOf(req), a = acc(u, cid);
+  if (!quizKeyOk(key, cid)) return send(res, 404, { error: 'No quiz for this lesson.' });
+  if (!courseInfo(cid).free.includes(key) && !isPaid(planOf(u, cid))) return send(res, 403, { error: 'This quiz comes with the full course.' });
+  const who = u ? u.email : 'ip:' + ipOf(req), wk = who + '|' + (cid === 'ai' ? '' : cid + ':') + key;
   if (!rate('quiz:' + wk, 25, 3600000)) return send(res, 429, { error: 'Too many tries for this quiz. Take a break and come back in an hour.' });
   const wait = (failedAt.get(wk) || 0) + QUIZ_WAIT_MS - Date.now();
   if (wait > 0) return send(res, 429, { error: 'Review the lesson for a moment, then try a new set.', retryIn: Math.ceil(wait / 1000) });
-  const pool = loadQuizBank()[key], prev = new Set(lastSet.get(wk) || []);
+  const pool = loadQuizBank(cid)[key], prev = new Set(lastSet.get(wk) || []);
   // Fresh questions first: anything shown in the previous attempt goes to the back of the queue.
   const picked = [...shuffle(pool.filter(q => !prev.has(q.id))), ...shuffle(pool.filter(q => prev.has(q.id)))].slice(0, Math.min(pool.length, QUIZ_SIZE[key[0]]));
   const items = picked.map(q => ({ id: q.id, order: shuffle(q.en.opts.map((_, i) => i)) }));
   lastSet.set(wk, items.map(x => x.id));
   const attemptId = crypto.randomBytes(12).toString('hex');
-  attempts.set(attemptId, { who, key, items, lang, at: Date.now() });
+  attempts.set(attemptId, { who, key, cid, items, lang, at: Date.now() });
   const byId = Object.fromEntries(pool.map(q => [q.id, q]));
-  return send(res, 200, { attemptId, need: quizNeed(items.length), passPercent: QUIZ_PASS, passed: !!u?.quizPasses?.[key] || (key[0] === 'm' ? !!u?.progress.done.includes(+key.slice(1)) : !!u?.progress.deepDone.includes(key)),
+  return send(res, 200, { attemptId, need: quizNeed(items.length), passPercent: QUIZ_PASS, passed: !!a?.quizPasses?.[key] || (key[0] === 'm' ? !!a?.progress.done.includes(+key.slice(1)) : !!a?.progress.deepDone.includes(key)),
     questions: items.map(x => { const t = byId[x.id][lang] || byId[x.id].en; return { q: t.q, opts: x.order.map(i => t.opts[i]) }; }) });
 }
 async function handleQuizSubmit(req, res, u) {
@@ -391,18 +493,18 @@ async function handleQuizSubmit(req, res, u) {
   if (!a || a.who !== who) return send(res, 410, { error: 'This quiz has expired. Start a new set.' });
   attempts.delete(String(p.attemptId));        // one submission per attempt
   const ans = Array.isArray(p.answers) ? p.answers : [];
-  const byId = Object.fromEntries(loadQuizBank()[a.key].map(q => [q.id, q]));
+  const byId = Object.fromEntries(loadQuizBank(a.cid)[a.key].map(q => [q.id, q]));
   const results = a.items.map((x, i) => {
     const q = byId[x.id], ok = Number.isInteger(ans[i]) && x.order[ans[i]] === q.a;
     return { ok, why: ok ? (q[a.lang] || q.en).why : null };     // a wrong answer never reveals the right one
   });
-  const score = results.filter(r => r.ok).length, need = quizNeed(a.items.length), pass = score >= need, wk = who + '|' + a.key;
+  const score = results.filter(r => r.ok).length, need = quizNeed(a.items.length), pass = score >= need, wk = who + '|' + (a.cid === 'ai' ? '' : a.cid + ':') + a.key;
   stat(pass ? 'quizPass' : 'quizFail');
   const out = { score, total: a.items.length, need, pass, results };
   if (pass) {
     failedAt.delete(wk);
-    if (u) { recordPass(u, a.key); save(); out.progress = u.progress; }
-    else out.passToken = passToken(a.key);
+    if (u) { const x = acc(u, a.cid); recordPass(x, a.key); save(); out.progress = x.progress; }
+    else out.passToken = passToken(a.key, a.cid);
   } else { failedAt.set(wk, Date.now()); out.retryIn = QUIZ_WAIT_MS / 1000; }
   return send(res, 200, out);
 }
@@ -415,8 +517,8 @@ async function rzp(method, p, body) {
   if (!r.ok) throw new Error(d?.error?.description || `Razorpay error ${r.status}`);
   return d;
 }
-function grantPlus(email, info) {
-  const u = user(email);
+function grantPlus(email, info, cid = 'ai') {
+  const u = planOf(user(email), cid), I = courseInfo(cid), link = SITE_URL + I.url;
   u.payments ||= [];
   if (info.paymentId && u.payments.some(x => x.paymentId === info.paymentId)) return u;   // checkout and webhook both report the same payment
   const now = new Date().toISOString(), renewal = !!u.expiresAt;
@@ -427,18 +529,19 @@ function grantPlus(email, info) {
   if (amount) { stat('payments'); stat('revenue', amount); } save();
   const until = new Date(u.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   if (mailReady() && amount) sendMail({ to: email, subject: renewal ? `Plus renewed until ${until}` : 'Welcome to Plus: your full course is open',
-    text: `Payment received (₹${PRICE_INR}). Plus is open until ${until}. Sign in with this email at ${SITE_URL}/course.html. Payment ID: ${info.paymentId || '-'}`,
-    html: mailShell(renewal ? 'Your Plus access is renewed' : 'Your full course is open', `<p>Thank you. We received your payment of <b>₹${PRICE_INR}</b>.</p><p>Every lesson, AI practice, ready prompt and your certificate are open until <b>${until}</b>. Sign in with this email address:</p><p><a href="${SITE_URL}/course.html" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Open the course</a></p><p style="color:#667;font-size:13px">Payment ID: ${esc(info.paymentId || '-')}<br>Order ID: ${esc(info.orderId || '-')}</p>`) }).catch(e => console.error('Receipt email failed:', e.message));
+    text: `Payment received (₹${PRICE_INR}) for ${soldAs(cid)}. Plus is open until ${until}. Sign in with this email at ${link}. Payment ID: ${info.paymentId || '-'}`,
+    html: mailShell(renewal ? 'Your Plus access is renewed' : 'Your full course is open', `<p>Thank you. We received your payment of <b>₹${PRICE_INR}</b> for <b>${esc(soldAs(cid))}</b>.</p><p>Every lesson, AI practice, ready prompt and your certificate are open until <b>${until}</b>. Sign in with this email address:</p><p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Open the course</a></p><p style="color:#667;font-size:13px">Payment ID: ${esc(info.paymentId || '-')}<br>Order ID: ${esc(info.orderId || '-')}</p>`, I.full) }).catch(e => console.error('Receipt email failed:', e.message));
   return u;
 }
 async function handleCheckout(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.', needLogin: true });
-  if (!canRenew(u)) return send(res, 200, { status: 'paid' });
+  const cid = cidOf(req), I = courseInfo(cid);
+  if (!canRenew(planOf(u, cid))) return send(res, 200, { status: 'paid' });
   if (!rzpReady() || devOk(req)) return send(res, 200, { status: 'not_configured', devUnlock: devOk(req), amount: PRICE_INR });
   try {
-    const o = await rzp('POST', '/orders', { amount: PRICE_INR * 100, currency: 'INR', receipt: 'gm_' + crypto.randomBytes(6).toString('hex'), notes: { email: u.email, product: 'plus' } });
-    db.orders[o.id] = { email: u.email, amount: o.amount, status: 'created', at: new Date().toISOString() }; save();
-    return send(res, 200, { status: 'created', orderId: o.id, keyId: RZP_ID, amount: o.amount, currency: o.currency, email: u.email, name: ISSUER, description: `The Guessing Machine · Plus (${ACCESS_DAYS === 365 ? '1 year' : ACCESS_DAYS + ' days'})` });
+    const o = await rzp('POST', '/orders', { amount: PRICE_INR * 100, currency: 'INR', receipt: 'gm_' + crypto.randomBytes(6).toString('hex'), notes: { email: u.email, product: 'plus', course: cid } });
+    db.orders[o.id] = { email: u.email, course: cid, amount: o.amount, status: 'created', at: new Date().toISOString() }; save();
+    return send(res, 200, { status: 'created', orderId: o.id, keyId: RZP_ID, amount: o.amount, currency: o.currency, email: u.email, name: ISSUER, description: `${soldAs(cid)} · Plus (${ACCESS_DAYS === 365 ? '1 year' : ACCESS_DAYS + ' days'})` });
   } catch (e) { console.error('Order failed:', e.message); return send(res, 502, { error: 'Payment could not start. Please try again in a minute.' }); }
 }
 async function handleCheckoutVerify(req, res, u) {
@@ -453,8 +556,9 @@ async function handleCheckoutVerify(req, res, u) {
     if (pay.order_id !== oid || pay.amount !== order.amount || !['captured', 'authorized'].includes(pay.status)) return send(res, 400, { error: 'Payment is not complete yet.' });
   } catch (e) { console.error('Payment check failed:', e.message); }
   order.status = 'paid'; order.paymentId = pid; save();
-  grantPlus(u.email, { orderId: oid, paymentId: pid, via: 'checkout' });
-  return send(res, 200, me(db.users[u.email]));
+  const cid = courseIds.includes(order.course) ? order.course : 'ai';
+  grantPlus(u.email, { orderId: oid, paymentId: pid, via: 'checkout' }, cid);
+  return send(res, 200, me(db.users[u.email], cid));
 }
 async function handleWebhook(req, res) {
   const raw = await readRaw(req, 1024 * 1024).catch(() => null);
@@ -465,7 +569,7 @@ async function handleWebhook(req, res) {
     if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && pay) {
       const order = db.orders[pay.order_id];
       const email = order?.email || pay.notes?.email;
-      if (email && (!order || pay.amount === order.amount)) { if (order) { order.status = 'paid'; order.paymentId = pay.id; } grantPlus(email, { orderId: pay.order_id, paymentId: pay.id, via: 'webhook' }); }
+      if (email && (!order || pay.amount === order.amount)) { if (order) { order.status = 'paid'; order.paymentId = pay.id; } const c = order?.course || pay.notes?.course; grantPlus(email, { orderId: pay.order_id, paymentId: pay.id, via: 'webhook' }, courseIds.includes(c) ? c : 'ai'); }
     }
   } catch (e) { console.error('Webhook error:', e.message); }
   return send(res, 200, { ok: true });
@@ -474,28 +578,29 @@ async function handleWebhook(req, res) {
 // ---------- certificates ----------
 async function handleCertificate(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.' });
-  if (!isPaid(u)) return send(res, 403, { error: 'The certificate comes with the full course.' });
-  const existing = certOf(u.email);
+  const cid = cidOf(req), a = acc(u, cid), I = courseInfo(cid);
+  if (!isPaid(planOf(u, cid))) return send(res, 403, { error: 'The certificate comes with the full course.' });
+  const existing = certOf(u.email, cid);
   if (existing) return send(res, 200, publicCert(existing));
   let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
   const name = String(p.name || '').replace(/\s+/g, ' ').trim();
   if (name.length < 2 || name.length > 60 || /[<>{}]/.test(name)) return send(res, 400, { error: 'Please type your full name (2 to 60 letters).' });
-  const c = loadContent();
-  const missing = c.MODULES.map(m => m.id).filter(id => !u.progress.done.includes(id));
-  const missingDeep = c.deepIds.filter(id => !u.progress.deepDone.includes(id));
+  const missing = I.lessonIds.filter(id => !a.progress.done.includes(id));
+  const missingDeep = I.deepIds.filter(id => !a.progress.deepDone.includes(id));
   if (missing.length || missingDeep.length) return send(res, 400, { error: 'Finish every lesson first.', missing, missingDeep });
-  if (!u.project) return send(res, 400, { error: 'Submit your final project first.' });
-  let id; do { id = 'GM-' + crypto.randomBytes(5).toString('hex').toUpperCase(); } while (db.certs[id]);
-  db.certs[id] = { id, email: u.email, name, issuedAt: new Date().toISOString() }; stat('completions'); save();
+  if (!a.project) return send(res, 400, { error: 'Submit your final project first.' });
+  let id; do { id = I.code + '-' + crypto.randomBytes(5).toString('hex').toUpperCase(); } while (db.certs[id]);
+  db.certs[id] = { id, email: u.email, ...(cid === 'ai' ? {} : { course: cid }), name, issuedAt: new Date().toISOString() }; stat('completions'); save();
   return send(res, 200, publicCert(db.certs[id]));
 }
 function serveVerify(req, res, id) {
   const c = db.certs[id];
   let html = fs.readFileSync(path.join(PUBLIC_DIR, 'verify.html'), 'utf8');
-  const title = c ? `${c.name} completed ${COURSE} · ${ISSUER}` : 'Certificate not found';
-  const desc = c ? `${c.name} completed "${COURSE}", issued by ${ISSUER}. Certificate ID ${c.id}.` : 'No certificate has this ID.';
+  const course = publicCert(c)?.course;
+  const title = c ? `${c.name} completed ${course} · ${ISSUER}` : 'Certificate not found';
+  const desc = c ? `${c.name} completed "${course}", issued by ${ISSUER}. Certificate ID ${c.id}.` : 'No certificate has this ID.';
   html = html.replace('<!--OG-->', `<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE_URL}/media/og-certificate.jpg"><meta property="og:url" content="${SITE_URL}/verify/${esc(id)}"><meta name="twitter:card" content="summary_large_image">`)
-    .replace('/*CERT*/null', JSON.stringify(publicCert(c) || null).replace(/</g, '\\u003c'));
+    .replace('/*CERT*/null', JSON.stringify(publicCert(c)).replace(/</g, '\\u003c'));
   sendText(req, res, c ? 200 : 404, 'text/html; charset=utf-8', html, { 'Cache-Control': 'no-store' });
 }
 
@@ -530,7 +635,7 @@ function demoReply(p) {
 const TRIAL_DAILY = Number(env('TRIAL_DAILY_LIMIT', 15)), PAID_DAILY = Number(env('PAID_DAILY_LIMIT', 300));
 async function handleAI(req, res, u) {
   let p; try { p = await readBody(req); } catch (e) { return send(res, 400, { error: e.message }); }
-  const paid = isPaid(u);
+  const paid = isPaid(u) || isPaid(planOf(u, cidOf(req)));
   const key = paid ? 'ai-u:' + u.email : 'ai-ip:' + ipOf(req);
   if (!rate(key, paid ? PAID_DAILY : TRIAL_DAILY, 86400000)) return send(res, 429, { error: paid ? 'Daily AI practice limit reached. It resets in 24 hours.' : 'You have used today’s free AI tries. Get Plus to keep practising.' });
   if (!p.prompt || typeof p.prompt !== 'string') return send(res, 400, { error: 'Type something to send to the AI first.' });
@@ -557,7 +662,7 @@ function serveStatic(req, res) {
     const type = MIME[path.extname(file)] || 'application/octet-stream';
     const cache = /\.(mp4|jpg|png|webp|m4a|woff2)$/.test(file) ? 'public, max-age=604800' : /\.(js|css)$/.test(file) ? 'public, max-age=3600' : 'no-cache';
     const range = req.headers.range && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
-    if (range && type.startsWith('video/')) { // video seeking on phones needs byte ranges
+    if (range && /^(video|audio)\//.test(type)) { // video seeking on phones needs byte ranges
       const start = range[1] ? +range[1] : st.size - +range[2], end = range[1] && range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
       if (start >= st.size || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
       res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1, 'Cache-Control': cache });
@@ -576,29 +681,39 @@ function serveStatic(req, res) {
 // "Under the hood" chapters have no quiz: a Plus learner who reaches the end marks it done.
 async function handleChapterDone(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.' });
-  if (!isPaid(u)) return send(res, 403, { error: 'This chapter comes with the full course.' });
+  const cid = cidOf(req), a = acc(u, cid);
+  if (!isPaid(planOf(u, cid))) return send(res, 403, { error: 'This chapter comes with the full course.' });
   let p; try { p = await readBody(req, 1024); } catch (e) { return send(res, 400, { error: e.message }); }
   const id = String(p.id || '');
-  if (!loadContent().deepIds.includes(id)) return send(res, 400, { error: 'Unknown chapter.' });
-  if (!u.progress.deepDone.includes(id)) { u.progress.deepDone = [...u.progress.deepDone, id]; save(); }
-  return send(res, 200, { progress: u.progress });
+  if (!courseInfo(cid).deepIds.includes(id)) return send(res, 400, { error: 'Unknown chapter.' });
+  if (!a.progress.deepDone.includes(id)) { a.progress.deepDone = [...a.progress.deepDone, id]; save(); }
+  return send(res, 200, { progress: a.progress });
 }
 // Final project: the learner's own Role, Task and Limits prompt for real work, needed for the certificate.
 async function handleFinalProject(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.' });
-  if (!isPaid(u)) return send(res, 403, { error: 'The final project comes with the full course.' });
+  const cid = cidOf(req);
+  if (!isPaid(planOf(u, cid))) return send(res, 403, { error: 'The final project comes with the full course.' });
   if (!rate('fp:' + u.email, 30, 3600000)) return send(res, 429, { error: 'Please try again later.' });
   let p; try { p = await readBody(req, 16384); } catch (e) { return send(res, 400, { error: e.message }); }
   const clean = (v, n) => String(v || '').replace(/[<>]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
+  if (cid !== 'ai') {   // template courses: the parts and their shortest length come from the course file
+    const out = {}, F = loadCourse(cid).text.en.final;
+    const min = id => Math.min(...Object.values(loadCourse(cid).text).map(t => t.final.fields.find(x => x.id === id).min));
+    for (const f of F.fields) { out[f.id] = clean(p[f.id], 800); if (wordCount(out[f.id]) < min(f.id)) return send(res, 400, { error: F.need }); }
+    acc(u, cid).project = { ...out, result: clean(p.result, 4000), at: new Date().toISOString() }; save();
+    return send(res, 200, me(u, cid));
+  }
   const role = clean(p.role, 400), task = clean(p.task, 800), limits = clean(p.limits, 800), result = clean(p.result, 4000);
-  const words = s => s.split(/\s+/).filter(Boolean).length;
+  const words = wordCount;
   if (words(role) < 3 || words(task) < 6 || words(limits) < 4) return send(res, 400, { error: 'Fill in all three parts: a role (3+ words), a task (6+ words) and limits (4+ words).' });
   u.project = { role, task, limits, result, at: new Date().toISOString() }; save();
   return send(res, 200, me(u));
 }
 async function handleFeedback(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.' });
-  if (!certOf(u.email)) return send(res, 403, { error: 'Feedback opens after you finish the course.' });
+  const cid = cidOf(req), key = fbKey(u.email, cid), cert = certOf(u.email, cid);
+  if (!cert) return send(res, 403, { error: 'Feedback opens after you finish the course.' });
   if (!rate('fb:' + u.email, 10, 3600000)) return send(res, 429, { error: 'Please try again later.' });
   let p; try { p = await readBody(req, 8192); } catch (e) { return send(res, 400, { error: e.message }); }
   const rating = Math.round(Number(p.rating));
@@ -606,34 +721,34 @@ async function handleFeedback(req, res, u) {
   const easy = ['yes', 'mostly', 'no'].includes(p.easy) ? p.easy : '';
   const recommend = ['yes', 'maybe', 'no'].includes(p.recommend) ? p.recommend : '';
   const clean = (v, n) => String(v || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
-  const prev = db.feedback[u.email];
-  db.feedback[u.email] = { email: u.email, name: certOf(u.email)?.name || '', rating, easy, recommend, best: clean(p.best, 600), improve: clean(p.improve, 600),
-    publicOk: !!p.publicOk, at: new Date().toISOString(), lang: ['ta', 'hi', 'zh'].includes(p.lang) ? p.lang : 'en', ...(prev ? { firstAt: prev.firstAt || prev.at } : {}) };
+  const prev = db.feedback[key];
+  db.feedback[key] = { email: u.email, ...(cid === 'ai' ? {} : { course: cid }), name: cert.name || '', rating, easy, recommend, best: clean(p.best, 600), improve: clean(p.improve, 600),
+    publicOk: !!p.publicOk, at: new Date().toISOString(), lang: ['ta', 'hi', 'zh', 'ms'].includes(p.lang) ? p.lang : 'en', ...(prev ? { firstAt: prev.firstAt || prev.at } : {}) };
   save(); return send(res, 200, { ok: true });
 }
 
 // ---------- renewal reminders: 30 days and 7 days before, and on the day access ends ----------
 const fmtDate = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-function renewalMail(u, kind) {
-  const until = fmtDate(u.expiresAt), link = `${SITE_URL}/course.html#renew`;
+function renewalMail(email, u, kind, cid) {
+  const I = courseInfo(cid), until = fmtDate(u.expiresAt), link = `${SITE_URL}${I.url}#renew`;
   const btn = `<p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Renew for ₹${PRICE_INR}</a></p>`;
   const m = {
-    d30: { s: `Your Plus access ends on ${until}`, h: 'One month of Plus left', b: `<p>Your Plus access to The Guessing Machine ends on <b>${until}</b>.</p><p>Renew now for <b>₹${PRICE_INR}</b> and get one more year, added on top of the days you still have.</p>${btn}` },
-    d7: { s: `7 days left: Plus ends on ${until}`, h: 'One week of Plus left', b: `<p>Your Plus access ends on <b>${until}</b>. Renew for <b>₹${PRICE_INR}</b> to keep every lesson, AI practice and the ready prompts. The extra year is added on top of the days you still have.</p>${btn}` },
-    end: { s: 'Your Plus access has ended', h: 'Your Plus access has ended', b: `<p>Your Plus access ended on <b>${until}</b>. Your progress and certificate are safe.</p><p>Renew for <b>₹${PRICE_INR}</b> to open every lesson again for one more year.</p>${btn}` },
+    d30: { s: `Your Plus access ends on ${until}`, h: 'One month of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>.</p><p>Renew now for <b>₹${PRICE_INR}</b> and get one more year, added on top of the days you still have.</p>${btn}` },
+    d7: { s: `7 days left: Plus ends on ${until}`, h: 'One week of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>. Renew for <b>₹${PRICE_INR}</b> to keep every lesson, AI practice and the ready prompts. The extra year is added on top of the days you still have.</p>${btn}` },
+    end: { s: 'Your Plus access has ended', h: 'Your Plus access has ended', b: `<p>Your Plus access to ${esc(soldAs(cid))} ended on <b>${until}</b>. Your progress and certificate are safe.</p><p>Renew for <b>₹${PRICE_INR}</b> to open every lesson again for one more year.</p>${btn}` },
   }[kind];
-  return sendMail({ to: u.email, subject: m.s, text: `${m.h}. Renew at ${link}`, html: mailShell(m.h, m.b + '<p style="color:#667;font-size:13px">வணக்கம். உங்கள் Plus அணுகலைப் புதுப்பிக்க மேலே உள்ள பொத்தானைத் தட்டுங்கள்.</p>') });
+  return sendMail({ to: email, subject: m.s, text: `${m.h}. Renew at ${link}`, html: mailShell(m.h, m.b + '<p style="color:#667;font-size:13px">வணக்கம். உங்கள் Plus அணுகலைப் புதுப்பிக்க மேலே உள்ள பொத்தானைத் தட்டுங்கள்.</p>', I.full) });
 }
 async function sendReminders() {
   if (!mailReady()) return;
-  for (const u of Object.values(db.users)) {
+  for (const { u: who, cid, a: u } of planRecords()) {
     if (u.plan !== 'plus' || !u.expiresAt) continue;
     const left = daysLeft(u); u.reminded ||= {};
     const kind = left <= 0 ? (left > -30 ? 'end' : null) : left <= 7 ? 'd7' : left <= 30 ? 'd30' : null;
     if (!kind || u.reminded[kind] === u.expiresAt) continue;
     if (kind === 'd30' && left <= 7) continue;
-    try { await renewalMail(u, kind); u.reminded[kind] = u.expiresAt; save(); console.log(`[reminder] ${kind} sent to ${u.email}`); }
-    catch (e) { console.error(`Reminder to ${u.email} failed:`, e.message); }
+    try { await renewalMail(who.email, u, kind, cid); u.reminded[kind] = u.expiresAt; save(); console.log(`[reminder] ${kind} sent to ${who.email} (${cid})`); }
+    catch (e) { console.error(`Reminder to ${who.email} failed:`, e.message); }
   }
 }
 if (!process.argv.includes('--test-email')) { setTimeout(sendReminders, 60000).unref(); setInterval(sendReminders, 6 * 3600000).unref(); }
@@ -647,25 +762,26 @@ async function handleAdmin(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/admin/summary') {
     const orders = Object.entries(db.orders).map(([id, o]) => ({ id, ...o }));
     const now = Date.now(), within = (iso, d) => iso && now - Date.parse(iso) <= d * DAY;
-    const pays = users.flatMap(u => (u.payments || [{ at: u.paidAt, amount: u.payment?.via === 'checkout' || u.payment?.via === 'webhook' ? PRICE_INR : 0, paymentId: u.payment?.paymentId || '', via: u.payment?.via, until: u.expiresAt }]).filter(x => x.at).map(x => ({ email: u.email, ...x })));
-    const active = users.filter(isPaid), everPaid = users.filter(u => u.plan === 'plus' || (u.payments || []).length);
+    const recs = planRecords();
+    const pays = recs.flatMap(({ u: who, cid, a: u }) => (u.payments || [{ at: u.paidAt, amount: u.payment?.via === 'checkout' || u.payment?.via === 'webhook' ? PRICE_INR : 0, paymentId: u.payment?.paymentId || '', via: u.payment?.via, until: u.expiresAt }]).filter(x => x.at).map(x => ({ email: who.email, course: cid, ...x })));
+    const active = recs.filter(x => isPaid(x.a)), everPaid = users.filter(u => recs.some(x => x.u === u && (x.a.plan === 'plus' || (x.a.payments || []).length)));
     const fb = Object.values(db.feedback);
     const days = [];
     for (let i = 29; i >= 0; i--) {
       const d = new Date(now - i * DAY).toISOString().slice(0, 10), x = db.stats[d] || {};
       days.push({ date: d, signups: x.signups || 0, signins: (x.people || []).length, payments: x.payments || 0, revenue: x.revenue || 0, completions: x.completions || 0 });
     }
-    const started = users.filter(u => (u.progress?.done || []).length > 0).length;
+    const started = users.filter(u => recs.some(x => x.u === u && (x.a.progress?.done || []).length > 0)).length;
     return send(res, 200, {
       users: users.length, paid: active.length, revenueINR: pays.reduce((a, x) => a + (x.amount || 0), 0), certificates: Object.keys(db.certs).length,
       kpi: {
         learners: users.length, newThisWeek: users.filter(u => within(u.createdAt, 7)).length,
         signedIn7: users.filter(u => within(u.lastLogin, 7)).length, signedIn30: users.filter(u => within(u.lastLogin, 30)).length,
-        activePlus: active.length, expiringSoon: active.filter(u => daysLeft(u) <= RENEW_WINDOW_DAYS).length,
-        expired: users.filter(u => u.plan === 'plus' && !isPaid(u)).length, revoked: users.filter(u => u.revokedAt && u.plan === 'trial').length,
+        activePlus: active.length, expiringSoon: active.filter(x => daysLeft(x.a) <= RENEW_WINDOW_DAYS).length,
+        expired: recs.filter(({ a }) => a.plan === 'plus' && !isPaid(a)).length, revoked: recs.filter(({ a }) => a.revokedAt && a.plan === 'trial').length,
         payments: pays.filter(x => x.amount).length, revenue: pays.reduce((a, x) => a + (x.amount || 0), 0),
         revenue30: pays.filter(x => within(x.at, 30)).reduce((a, x) => a + (x.amount || 0), 0),
-        renewals: users.reduce((a, u) => a + Math.max(0, (u.payments || []).filter(x => x.amount).length - 1), 0),
+        renewals: recs.reduce((n, { a: u }) => n + Math.max(0, (u.payments || []).filter(x => x.amount).length - 1), 0),
         certificates: Object.keys(db.certs).length, feedback: fb.length,
         rating: fb.length ? Math.round(fb.reduce((a, f) => a + f.rating, 0) / fb.length * 10) / 10 : null,
         easyYes: fb.filter(f => f.easy === 'yes').length, recommendYes: fb.filter(f => f.recommend === 'yes').length,
@@ -677,8 +793,9 @@ async function handleAdmin(req, res, pathname) {
       ],
       days, price: PRICE_INR, accessDays: ACCESS_DAYS,
       feedback: fb.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 100),
-      expiring: active.filter(u => daysLeft(u) <= RENEW_WINDOW_DAYS).sort((a, b) => a.expiresAt.localeCompare(b.expiresAt)).slice(0, 50).map(u => ({ email: u.email, expiresAt: u.expiresAt, daysLeft: daysLeft(u) })),
-      recentPaid: pays.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 25).map(x => ({ email: x.email, paidAt: x.at, amount: x.amount || 0, via: x.via, paymentId: x.paymentId || '', until: x.until || '' })),
+      expiring: active.filter(x => daysLeft(x.a) <= RENEW_WINDOW_DAYS).sort((x, y) => x.a.expiresAt.localeCompare(y.a.expiresAt)).slice(0, 50).map(x => ({ email: x.u.email, course: x.cid, expiresAt: x.a.expiresAt, daysLeft: daysLeft(x.a) })),
+      courses: ['ai', ...courseIds].map(c => ({ id: c, title: courseInfo(c).title, plus: active.filter(x => x.cid === c).length, certificates: Object.values(db.certs).filter(x => (x.course || 'ai') === c).length })),
+      recentPaid: pays.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 25).map(x => ({ email: x.email, course: x.course, paidAt: x.at, amount: x.amount || 0, via: x.via, paymentId: x.paymentId || '', until: x.until || '' })),
       recentOrders: orders.sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 25),
       config: { email: mailProvider() || 'not set', payments: rzpReady(), gemini: !!GEMINI_API_KEY, prod: IS_PROD, devUnlock: DEV_UNLOCK },
     });
@@ -686,13 +803,15 @@ async function handleAdmin(req, res, pathname) {
   if (req.method === 'GET' && pathname === '/api/admin/user') {
     const email = String(new URL(req.url, 'http://x').searchParams.get('email') || '').trim().toLowerCase();
     const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' });
-    return send(res, 200, { ...u, active: isPaid(u), daysLeft: isPaid(u) ? daysLeft(u) : 0, feedback: db.feedback[email] || null, cert: publicCert(certOf(email)), orders: Object.entries(db.orders).filter(([, o]) => o.email === email).map(([id, o]) => ({ id, ...o })) });
+    return send(res, 200, { ...u, active: isPaid(u), daysLeft: isPaid(u) ? daysLeft(u) : 0, feedback: db.feedback[email] || null, cert: publicCert(certOf(email)), others: courseIds.filter(c => u.courses?.[c]).map(c => ({ id: c, title: courseInfo(c).title, active: isPaid(planOf(u, c)), ...me(u, c) })), orders: Object.entries(db.orders).filter(([, o]) => o.email === email).map(([id, o]) => ({ id, ...o })) });
   }
   // Correct the name on an issued certificate, after the learner asks by email. The ID stays; old names are kept.
   if (req.method === 'POST' && pathname === '/api/admin/cert-name') {
     let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
     const key = String(p.cert || '').trim();
-    const c = db.certs[key.toUpperCase()] || certOf(key.toLowerCase());
+    const mine = Object.values(db.certs).filter(x => x.email === key.toLowerCase());
+    if (mine.length > 1) return send(res, 400, { error: 'This learner has more than one certificate. Use the certificate ID: ' + mine.map(x => x.id).join(', ') });
+    const c = db.certs[key.toUpperCase()] || mine[0];
     if (!c) return send(res, 404, { error: 'No certificate with this ID or email.' });
     const name = String(p.name || '').replace(/\s+/g, ' ').trim();
     if (name.length < 2 || name.length > 60 || /[<>{}]/.test(name)) return send(res, 400, { error: 'Type the full name (2 to 60 letters).' });
@@ -706,21 +825,23 @@ async function handleAdmin(req, res, pathname) {
     let p; try { p = await readBody(req, 4096); } catch (e) { return send(res, 400, { error: e.message }); }
     const email = String(p.email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(email)) return send(res, 400, { error: 'Enter a valid email.' });
+    const cid = p.course === undefined || p.course === 'ai' ? 'ai' : String(p.course);
+    if (cid !== 'ai' && !courseIds.includes(cid)) return send(res, 400, { error: 'Unknown course.' });
     if (p.plan === 'plus') {
       const months = Number(p.months || 12);
       if (!FREE_MONTHS.includes(months)) return send(res, 400, { error: 'Choose 1, 3, 6 or 12 months.' });
-      grantPlus(email, { via: 'admin', months, note: cut(p.note, 200) });
+      grantPlus(email, { via: 'admin', months, note: cut(p.note, 200) }, cid);
     }
-    else if (p.plan === 'trial') { const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' }); Object.assign(u, { plan: 'trial', expiresAt: new Date().toISOString(), revokedAt: new Date().toISOString(), revokeNote: cut(p.note, 200) }); save(); }
+    else if (p.plan === 'trial') { const u = db.users[email]; if (!u) return send(res, 404, { error: 'No learner with this email.' }); Object.assign(planOf(u, cid), { plan: 'trial', expiresAt: new Date().toISOString(), revokedAt: new Date().toISOString(), revokeNote: cut(p.note, 200) }); save(); }
     else return send(res, 400, { error: 'Plan must be plus or trial.' });
-    console.log(`[admin] ${email} -> ${p.plan}${p.plan === 'plus' ? ` +${Number(p.months || 12)} months` : ''} (${cut(p.note, 80)})`);
-    const v = db.users[email]; return send(res, 200, { ok: true, plan: isPaid(v) ? 'plus' : 'trial', expiresAt: v.expiresAt || null });
+    console.log(`[admin] ${email} (${cid}) -> ${p.plan}${p.plan === 'plus' ? ` +${Number(p.months || 12)} months` : ''} (${cut(p.note, 80)})`);
+    const v = planOf(db.users[email], cid); return send(res, 200, { ok: true, plan: isPaid(v) ? 'plus' : 'trial', expiresAt: v.expiresAt || null });
   }
   if (req.method === 'GET' && pathname === '/api/admin/export.csv') {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['email', 'joined', 'last_sign_in', 'sign_ins', 'plan', 'plus_until', 'paid_total_inr', 'lessons_done', 'certificate', 'rating']]
-      .concat(users.map(u => [u.email, u.createdAt, u.lastLogin, u.logins || 0, isPaid(u) ? 'plus' : (u.expiresAt ? 'expired' : 'trial'), u.expiresAt || '',
-        (u.payments || []).reduce((a, x) => a + (x.amount || 0), 0), (u.progress?.done || []).length + (u.progress?.deepDone || []).length, certOf(u.email)?.id || '', db.feedback[u.email]?.rating || '']));
+    const rows = [['email', 'joined', 'last_sign_in', 'sign_ins', 'plan', 'plus_until', 'paid_total_inr', 'lessons_done', 'certificate', 'rating', 'course']]
+      .concat(planRecords().map(({ u, cid, a }) => [u.email, u.createdAt, u.lastLogin, u.logins || 0, isPaid(a) ? 'plus' : (a.expiresAt ? 'expired' : 'trial'), a.expiresAt || '',
+        (a.payments || []).reduce((n, x) => n + (x.amount || 0), 0), (a.progress?.done || []).length + (a.progress?.deepDone || []).length, certOf(u.email, cid)?.id || '', db.feedback[fbKey(u.email, cid)]?.rating || '', cid]));
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="learners-${today()}.csv"`, 'Cache-Control': 'no-store' });
     return res.end('\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'));
   }
@@ -746,6 +867,10 @@ function configReport() {
     if (!TRUST_PROXY) warn.push('TRUST_PROXY=false: if you run behind Nginx or a host like Render, set TRUST_PROXY=true so limits use the real visitor address.');
     if (env('DEV_UNLOCK') === 'true') warn.push('DEV_UNLOCK=true is ignored in production.');
     try { const legal = fs.readdirSync(path.join(PUBLIC_DIR, 'legal')).filter(f => /\[[^\]]+\]/.test(fs.readFileSync(path.join(PUBLIC_DIR, 'legal', f), 'utf8'))); if (legal.length) warn.push('Policy pages still have [brackets] to fill: ' + legal.join(', ')); } catch {}
+  }
+  for (const c of courseIds) {
+    try { loadCourse(c); loadQuizBank(c); ok.push(`Course "${c}" ready`); }
+    catch (e) { warn.push(`Course "${c}" is switched off: ${e.message}`); courseIds = courseIds.filter(x => x !== c); }
   }
   if (!SIGNATORY.name) warn.push('CERT_SIGNATORY_NAME not set: certificates are signed "Authorised Signatory".');
   if (ADMIN_TOKEN && ADMIN_TOKEN.length < 24) warn.push('ADMIN_TOKEN is too short (24+ characters); the admin page stays locked.');
@@ -797,12 +922,14 @@ function handle(req, res) {
   if (req.method === 'POST' && pathname === '/api/checkout/dev-unlock') {
     if (!devOk(req)) return send(res, 403, { error: 'Not available.' });
     if (!u) return send(res, 401, { error: 'Sign in first.' });
-    grantPlus(u.email, { via: 'dev-unlock' }); return send(res, 200, me(db.users[u.email]));
+    const cid = cidOf(req); grantPlus(u.email, { via: 'dev-unlock' }, cid); return send(res, 200, me(db.users[u.email], cid));
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
-  if (pathname === '/api/me') return send(res, 200, me(u));
+  const q = new URL(req.url, 'http://x').searchParams;
+  if (pathname === '/api/me') return send(res, 200, me(u, cidOf(req)));
+  if (pathname === '/api/courses') return send(res, 200, { courses: catalogue(u, String(q.get('l') || 'en')) });
   if (pathname === '/api/config') return send(res, 200, { model: GEMINI_MODEL, live: !!GEMINI_API_KEY, devUnlock: devOk(req), payments: rzpReady() && !devOk(req), price: PRICE_INR, accessDays: ACCESS_DAYS, email: mailReady(), signatory: SIGNATORY.name ? SIGNATORY : null });
-  const cm = pathname.match(/^\/api\/certificate\/(GM-[0-9A-F]{10})$/);
+  const cm = pathname.match(/^\/api\/certificate\/([A-Z]{2}-[0-9A-F]{10})$/);
   if (cm) return db.certs[cm[1]] ? send(res, 200, publicCert(db.certs[cm[1]])) : send(res, 404, { error: 'No certificate has this ID.' });
   const vmatch = pathname.match(/^\/verify\/([\w-]{1,20})$/);
   if (vmatch) return serveVerify(req, res, vmatch[1]);
@@ -811,5 +938,16 @@ function handle(req, res) {
     try { return sendText(req, res, 200, MIME['.js'], contentJS(js[1] + '.js', isPaid(u)), { 'Cache-Control': 'private, no-store' }); }
     catch (e) { console.error(e); res.writeHead(500); return res.end(); }
   }
+  if (pathname === '/js/course-pack.js') {
+    const cid = String(q.get('c') || ''); if (!courseIds.includes(cid)) { res.writeHead(404); return res.end(); }
+    return sendText(req, res, 200, MIME['.js'], coursePackJS(cid, String(q.get('l') || 'en'), isPaid(planOf(u, cid))), { 'Cache-Control': 'private, no-store' });
+  }
+  const learn = pathname.match(/^\/learn\/([a-z0-9-]+)\/?$/);
+  if (learn && courseIds.includes(learn[1])) return serveCoursePage(req, res, 'course', learn[1]);
+  // Recorded reading of a lesson's screens (s-m2.m4a): part of the paid lesson, unless the lesson is free.
+  const vo = pathname.match(/^\/media\/voice\/([a-z0-9-]+)\/\w+\/s-(\w+?)(?:-\d+)?\.m4a$/);
+  if (vo && courseIds.includes(vo[1]) && /^[md]\d+$/.test(vo[2]) && !loadCourse(vo[1]).man.free.includes(vo[2]) && !isPaid(planOf(u, vo[1]))) return send(res, 403, { error: 'This lesson comes with the full course.' });
+  const bySlug = courseIds.find(c => '/' + loadCourse(c).man.slug === pathname);
+  if (bySlug) return serveCoursePage(req, res, 'landing', bySlug);
   return serveStatic(req, res);
 }

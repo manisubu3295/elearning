@@ -1,0 +1,24 @@
+{
+  "id": "scam-safety",
+  "code": "SS",
+  "slug": "ai-scam-safety",
+  "access": "own",
+  "topic": "AI scam safety",
+  "friendRules": "Many learners are over 60 or new to work, so stay calm and kind and never make anyone feel foolish. If the learner says a scam is happening now or that money was lost, first tell them to stop paying, call 1930 (India's cyber crime helpline) and their bank using the number on their card, and report at cybercrime.gov.in. Never ask for or accept an OTP, PIN, password or account number. Do not promise that money will come back.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-elder-phone",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7", "m8"] },
+    { "stage": 3, "items": ["d0", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 12, "m2": 12, "m3": 12, "m4": 10, "m5": 12, "m6": 12, "m7": 14, "m8": 12, "m9": 14, "m10": 12, "d0": 10, "d1": 8 },
+  "clips": {
+    "m1": ["c-elder-phone", "c-phone-hands"], "m2": ["c-phone-woman", "c-exec2"], "m3": ["c-typing", "c-phone-hands"],
+    "m4": ["c-elder-smart", "c-night"], "m5": ["c-elder-smart", "c-gold"], "m6": ["c-night", "c-elder-phone"],
+    "m7": ["c-phone-hands", "c-gold"], "m8": ["c-glitter", "c-typing2"], "m9": ["c-office", "c-exec"], "m10": ["c-phone-woman", "c-skyline"],
+    "d0": ["c-elder-smart"], "d1": ["c-team"]
+  },
+  "trailerClips": ["c-elder-phone", "c-night", "c-office", "c-elder-smart", "c-skyline"]
+}

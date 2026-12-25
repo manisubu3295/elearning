@@ -4,7 +4,8 @@ window.GM = window.GM || {};
 (function () {
 const C = { ink: '#10282A', peacock: '#1E5753', peacockDeep: '#143D3A', zari: '#C9A45C', zariSoft: '#E9D7AE', paper: '#FDFBF6', muted: '#5B6B6A', kumkum: '#B4372F' };
 const fmtDate = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-const COURSE_TITLE = 'The Guessing Machine', COURSE_SUB = 'How AI Works and How to Use It';
+// Course name: from the certificate itself, else the open course, else the AI course.
+const courseTitle = c => c?.title || GM.COURSE?.title || 'The Guessing Machine', courseSub = c => c?.sub || GM.COURSE?.sub || 'How AI Works and How to Use It';
 // Aadhirai Innovations logo mark (white line art), drawn in the header medallion.
 const LOGO = new Image(); LOGO.src = '/media/logo-mark-white.png?v=1';
 const NAME_FONT = (px) => `italic 600 ${px}px Fraunces, 'Noto Sans Tamil', Georgia, serif`;
@@ -61,8 +62,8 @@ GM.drawCertificate = async (canvas, cert, { sample = false } = {}) => {
   text(cert.name, W / 2, 1050, fit(cert.name, W - 900, 170, 80, NAME_FONT), C.peacockDeep);
   rule(W / 2, 1095, 1500, C.zari, 5);
   text('has successfully completed the online course', W / 2, 1205, '500 56px Figtree, sans-serif', C.muted);
-  text(COURSE_TITLE, W / 2, 1335, '600 112px Fraunces, Georgia, serif', C.ink);
-  text(COURSE_SUB, W / 2, 1420, '500 60px Figtree, sans-serif', C.ink);
+  text(courseTitle(cert), W / 2, 1335, fit(courseTitle(cert), W - 800, 112, 70, px => `600 ${px}px Fraunces, Georgia, serif`), C.ink);
+  text(courseSub(cert), W / 2, 1420, fit(courseSub(cert), W - 800, 60, 40, px => `500 ${px}px Figtree, sans-serif`), C.ink);
   const lessons = cert.lessons || 20, hours = cert.hours || GM.courseHours?.() || 4;
   text(`${lessons} lessons  ·  about ${hours} hours  ·  hands-on practice with real AI  ·  all assessments passed`, W / 2, 1510, '500 44px Figtree, sans-serif', C.muted);
 
@@ -108,9 +109,10 @@ GM.drawCertificate = async (canvas, cert, { sample = false } = {}) => {
 const enc = encodeURIComponent;
 GM.shareLinks = cert => {
   const d = new Date(cert.issuedAt);
-  const text = `I have completed "The Guessing Machine: How AI Works and How to Use It", a course by ${cert.issuer || 'Aadhirai Innovations'}. Certificate ID ${cert.id}. Verify it here:`;
+  const full = `${courseTitle(cert)}: ${courseSub(cert)}`;
+  const text = `I have completed "${full}", a course by ${cert.issuer || 'Aadhirai Innovations'}. Certificate ID ${cert.id}. Verify it here:`;
   return {
-    linkedinAdd: `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${enc('The Guessing Machine: How AI Works and How to Use It')}&organizationName=${enc(cert.issuer || 'Aadhirai Innovations')}&issueYear=${d.getFullYear()}&issueMonth=${d.getMonth() + 1}&certUrl=${enc(cert.url)}&certId=${enc(cert.id)}`,
+    linkedinAdd: `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${enc(full)}&organizationName=${enc(cert.issuer || 'Aadhirai Innovations')}&issueYear=${d.getFullYear()}&issueMonth=${d.getMonth() + 1}&certUrl=${enc(cert.url)}&certId=${enc(cert.id)}`,
     linkedinPost: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(cert.url)}`,
     whatsapp: `https://wa.me/?text=${enc(text + ' ' + cert.url)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${enc(cert.url)}`,
@@ -161,7 +163,7 @@ GM.certificateView = (cert, { owner = true, sample = false } = {}) => {
   GM.drawCertificate(canvas, cert, { sample });
   if (sample) return wrap;
   const note = wrap.querySelector('.cert-note');
-  const fileName = `Aadhirai-AI-Certificate-${cert.id}.png`;
+  const fileName = `Aadhirai-${/^GM-/.test(cert.id) ? 'AI-' : ''}Certificate-${cert.id}.png`;
   const blob = () => new Promise(r => canvas.toBlob(r, 'image/png'));
   const download = async () => { const el = document.createElement('a'); el.href = URL.createObjectURL(await blob()); el.download = fileName; el.click(); setTimeout(() => URL.revokeObjectURL(el.href), 4000); };
   wrap.querySelector('[data-a=png]')?.addEventListener('click', download);

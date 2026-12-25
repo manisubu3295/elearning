@@ -70,6 +70,9 @@
     rail.insertAdjacentHTML('beforeend', `<a class="rail-help" href="${GM.WHATSAPP}" target="_blank" rel="noopener"><span class="wa-ic" aria-hidden="true"></span>${GM.t('helpWa')}</a>`);
   }
 
+  // Tells the audio reader (listen.js, template courses) which screen is open.
+  const screen = (name, info = {}) => GM.listen?.screen(name, info);
+
   function renderDeepChapter(ch) {
     renderChrome(ch.id, 'course');
     const locked = !GM.canOpenKey(ch.id), nx = GM.nextAfter(ch.id);
@@ -82,6 +85,7 @@
     if (!locked) main.insertAdjacentHTML('beforeend', `<div class="next-row no-print"><a class="btn big-next" href="${nx ? nx.href : '#certificate'}">${nx ? `${GM.t('nextLesson')}: ${nx.title}` : GM.t('getCert')}</a></div>`);
     GM.friend.setContext({ module: { id: ch.id, title: ch.title, summary: ch.sub, body: ch.beats.map(b => [b.big, b.text, b.line, (b.items || []).map(x => x.join(': ')).join('. ')].filter(Boolean).join(' ')).join(' ') }, stepLabel: 'Under the hood' });
     GM.friend.trick?.(ch.id);
+    screen('chapter', { n: GM.lessonNo(ch.id), title: ch.title });
   }
 
   /* ---------- module pieces ---------- */
@@ -91,7 +95,7 @@
     GM.quiz(box, 'm' + m.id, { onPass: r => {
       markDone(m.id); renderChrome(m.id, 'course');
       const nx = GM.nextAfter('m' + m.id);
-      GM.friend.say(r.score === r.total ? `Full marks. You've completed **${m.title}**.` : `${r.score} of ${r.total}: you passed **${m.title}**.`,
+      GM.friend.say(r.score === r.total ? GM.t('fullMarks', m.title) : GM.t('passedSome', r.score, r.total, m.title),
         nx && GM.canOpenKey(nx.key) ? { actions: [{ label: `${GM.t('next')}: ${nx.title}`, run: () => { location.hash = nx.key; } }] } : {});
     } });
     return box;
@@ -100,7 +104,7 @@
   function sampleCert() {
     const box = document.createElement('div');
     box.innerHTML = `<p class="dp-note cert-sample-note">${GM.t('certSampleNote')}</p>`;
-    box.appendChild(GM.certificateView({ name: GM.t('yourName') === 'உங்கள் பெயர்' ? 'Your Name' : GM.t('yourName'), id: 'GM-XXXXXXXXXX', issuedAt: new Date().toISOString(), url: location.origin + '/verify/GM-XXXXXXXXXX', issuer: 'Aadhirai Innovations', lessons: GM.MODULES.length + GM.DEEP.length }, { sample: true }));
+    box.appendChild(GM.certificateView({ name: GM.t('yourName') === 'உங்கள் பெயர்' ? 'Your Name' : GM.t('yourName'), id: `${GM.COURSE?.code || 'GM'}-XXXXXXXXXX`, issuedAt: new Date().toISOString(), url: location.origin + `/verify/${GM.COURSE?.code || 'GM'}-XXXXXXXXXX`, issuer: 'Aadhirai Innovations', lessons: GM.MODULES.length + GM.DEEP.length }, { sample: true }));
     return box;
   }
 
@@ -154,7 +158,7 @@
     let result = saved.result || '';
     if (result) { out.hidden = false; outBody.innerHTML = md(result); }
     f.addEventListener('input', () => GM.store.set('finalDraft', { role: val('role'), task: val('task'), limits: val('limits'), result }));
-    const words = s => s.split(/\s+/).filter(Boolean).length;
+    const words = GM.wordCount;
     const ready = () => { if (words(val('role')) < 3 || words(val('task')) < 6 || words(val('limits')) < 4) { msg.textContent = GM.t('fpNeed'); return false; } return true; };
     f.querySelector('[data-a=try]').onclick = async function () {
       if (!ready()) return;
@@ -182,6 +186,7 @@
     GM.friend.setContext({ module: null, stepLabel: 'Certificate' });
     main.innerHTML = `<p class="mod-meta">${GM.t('certBy')}</p><h1 class="mod-title">${GM.t('certificate')}</h1><div id="cert-body"></div>`;
     const body = main.querySelector('#cert-body');
+    screen('certificate');
     if (GM.me?.cert) { body.appendChild(GM.certificateView(GM.me.cert)); body.insertAdjacentHTML('beforeend', `<p class="dp-note cert-fix">${GM.t('certFix', esc(GM.me.cert.id))}</p>`); body.appendChild(feedbackForm()); return; }
     const left = GM.pathItems().filter(it => !GM.isDoneKey(it.key));
     if (GM.plan() !== 'full') {
@@ -195,7 +200,7 @@
       body.appendChild(sampleCert());
       return;
     }
-    if (!GM.me.project) { body.appendChild(finalProject()); return; }
+    if (!GM.me.project) { body.appendChild(GM.finalProject ? GM.finalProject(renderCertificate) : finalProject()); return; }
     body.innerHTML = `<p class="dp-note fp-done">✓ ${GM.t('fpDone')}</p><p class="mod-sum">${GM.t('certReady')}</p><form class="cert-form"><label for="cert-n">${GM.t('certNameLabel')}</label><input id="cert-n" class="field" type="text" maxlength="60" autocomplete="name" required><p class="dp-note">${GM.t('certNameNote')}</p><button class="btn gold" type="submit">${GM.t('getCert')}</button><p class="auth-msg" role="alert"></p></form>`;
     const f = body.querySelector('form'), inp = f.querySelector('input');
     inp.value = GM.store.get('certName', '');
@@ -262,8 +267,8 @@
     const e = GM.EXTRA[m.id];
     const wrap = document.createElement('div');
     wrap.innerHTML = `<article class="lesson">${m.body.replace('[[LAB]]', '')}</article>
-      <section class="casefile"><div class="yr">${e.case.year === 'Scenario' ? '' : esc(e.case.year)}</div><div><small>${e.case.year === 'Scenario' ? 'A scenario to learn from' : 'From the real world'}</small><h3>${esc(e.case.title)}</h3><p>${esc(e.case.body)}</p><p class="take">${esc(e.case.lesson)}</p></div></section>
-      <section class="kit"><h3>Field kit</h3><p class="how">Copy these into ChatGPT, Gemini or any assistant. Replace the [brackets].</p><div class="kit-grid"></div></section>`;
+      <section class="casefile"><div class="yr">${e.case.year === 'Scenario' ? '' : esc(e.case.year)}</div><div><small>${GM.t(e.case.year === 'Scenario' ? 'caseScenario' : 'caseReal')}</small><h3>${esc(e.case.title)}</h3><p>${esc(e.case.body)}</p><p class="take">${esc(e.case.lesson)}</p></div></section>
+      <section class="kit"><h3>${GM.t('kitH')}</h3><p class="how">${GM.t('kitSub')}</p><div class="kit-grid"></div></section>`;
     const grid = wrap.querySelector('.kit-grid');
     e.kit.forEach(k => {
       const it = document.createElement('div'); it.className = 'kit-item';
@@ -278,8 +283,8 @@
     const saved = projects()[m.id] || { values: {} };
     const box = document.createElement('section'); box.className = 'project';
     box.innerHTML = `<h3>${esc(p.title)}</h3><p class="brief">${esc(p.brief)}</p><form></form>
-      <div class="actions"><button class="btn" type="button" data-a="review">Get Friend's feedback</button><span class="saved" aria-live="polite"></span></div>
-      <div class="feedback" ${saved.feedback ? '' : 'hidden'}><div class="who"><span class="friend-av sm">${GM.MAGICIAN_SVG}</span>Friend's feedback</div><div class="body"></div></div>`;
+      <div class="actions"><button class="btn" type="button" data-a="review">${GM.t('projBtn')}</button><span class="saved" aria-live="polite"></span></div>
+      <div class="feedback" ${saved.feedback ? '' : 'hidden'}><div class="who"><span class="friend-av sm">${GM.MAGICIAN_SVG}</span>${GM.t('projFb')}</div><div class="body"></div></div>`;
     const form = box.querySelector('form');
     form.onsubmit = e => e.preventDefault();
     p.fields.forEach(f => {
@@ -293,21 +298,21 @@
       const all = projects(); const cur = all[m.id] || {};
       cur.values = Object.fromEntries(p.fields.map(f => [f.id, form.querySelector('#pf-' + f.id).value]));
       cur.at = Date.now(); all[m.id] = cur; GM.store.set('projects', all);
-      note.textContent = 'Saved to your Playbook';
+      note.textContent = GM.t('projSaved');
     };
     form.addEventListener('input', () => { clearTimeout(form._t); form._t = setTimeout(save, 400); });
     box.querySelector('[data-a=review]').onclick = async function () {
       save();
       const vals = projects()[m.id].values;
-      if (!Object.values(vals).some(v => v.trim())) { note.textContent = 'Write at least one answer first.'; return; }
-      this.disabled = true; fb.hidden = false; body.innerHTML = '<span class="spinner"></span> Reading your work…';
+      if (!Object.values(vals).some(v => v.trim())) { note.textContent = GM.t('projNeed'); return; }
+      this.disabled = true; fb.hidden = false; body.innerHTML = '<span class="spinner"></span> ' + GM.t('projReading');
       try {
         const r = await GM.ai({ lab: 'project', temperature: 0.4, maxTokens: 800,
-          system: 'You are "Friend", a warm but honest mentor reviewing a learner\'s project in a premium AI course for non-technical people. Plain language, encouraging, specific. Format: "What works" (2 bullets), "Make it stronger" (2 to 3 bullets), then anything the rubric asks for. Under 250 words. Reply in the learner\'s language. Use **bold** for the section names.',
+          system: `You are "Friend", a warm but honest mentor reviewing a learner's project in a premium ${GM.COURSE?.topic || 'AI'} course for non-technical people.`+'  Plain language, encouraging, specific. Format: "What works" (2 bullets), "Make it stronger" (2 to 3 bullets), then anything the rubric asks for. Under 250 words. Reply in the learner\'s language. Use **bold** for the section names.',
           prompt: `Project: ${p.title}\nBrief: ${p.brief}\nRubric: ${p.rubric}\n\nLearner's answers:\n${p.fields.map(f => `${f.label}: ${vals[f.id] || '(blank)'}`).join('\n')}` });
         body.innerHTML = (r.demo ? '<span class="demo-flag">Demo</span><br>' : '') + md(r.text);
         const all = projects(); all[m.id].feedback = r.text; GM.store.set('projects', all);
-        note.textContent = 'Feedback saved to your Playbook';
+        note.textContent = GM.t('projFbSaved');
       } catch (e) { body.textContent = e.message; }
       this.disabled = false;
     };
@@ -346,8 +351,8 @@
     const content = main.querySelector('#content');
     if (step === 'film') {
       const film = GM.film(GM.moduleScenes(m), { audio: GM.voiceUrl(m.id), timing: timings[m.id], label: GM.t('playFilm'), onEnd: () => {
-        if (open) GM.friend.say('That\'s the film. Ready to get hands-on?', { actions: [{ label: 'Go to Play', run: () => goStep('play') }] });
-        else GM.friend.say(`That was the free preview of lesson ${it.num}.`, { actions: [{ label: 'Unlock the full course', run: () => GM.startCheckout(GM.PAID_PLAN) }] });
+        if (open) GM.friend.say(GM.t('filmDone'), { actions: [{ label: GM.t('goPlay'), run: () => goStep('play') }] });
+        else GM.friend.say(GM.t('previewDone', it.num), { actions: [{ label: GM.t('unlockFull'), run: () => GM.startCheckout(GM.PAID_PLAN) }] });
       } });
       content.appendChild(film);
       content.insertAdjacentHTML('beforeend', `<p class="credit">${GM.t('footage')}</p>`);
@@ -380,6 +385,7 @@
     GM.friend.setContext({ module: m, stepLabel: STEPS[idx].label, nextStep, goNextStep: () => nextStep && goStep(nextStep.key) });
     if (!GM.friend.welcome()) GM.friend.onStep(m, open ? step : 'locked', { bigIdea });
     if (step === 'film') setTimeout(() => GM.friend.trick(m.id), 600);
+    screen(step, { n: it.num, title: m.title, see: m.see, locked: !open });
   }
 
   /* ---------- playbook ---------- */
@@ -389,27 +395,28 @@
     const filled = id => ps[id] && Object.values(ps[id].values || {}).some(v => v.trim());
     const count = GM.MODULES.filter(m => filled(m.id)).length;
     main.innerHTML = `<div class="book">
-      <div class="book-cover"><p class="mod-meta">Your own prompts and notes</p>
-        <h1>My AI notebook</h1>
-        <p class="mod-sum">${count} of 12 written. What you write in "Make it yours" appears here, saved on this device.</p>
-        <div class="actions no-print"><input class="field" id="pb-name" placeholder="Your name for the cover" style="max-width:320px"><button class="btn" type="button" id="pb-print">Copy my notebook</button></div>
+      <div class="book-cover"><p class="mod-meta">${GM.t('playbookSub')}</p>
+        <h1>${GM.t('playbookH')}</h1>
+        <p class="mod-sum">${GM.t('pbCount', count, GM.MODULES.length)}</p>
+        <div class="actions no-print"><input class="field" id="pb-name" placeholder="${GM.t('pbName')}" style="max-width:320px"><button class="btn" type="button" id="pb-print">${GM.t('pbCopy')}</button></div>
         <p id="pb-owner" style="font:500 1.4rem var(--display);margin:1rem 0 0"></p>
       </div><div id="entries"></div></div>`;
     const nm = main.querySelector('#pb-name'), owner = main.querySelector('#pb-owner');
     nm.value = GM.store.get('certName', '');
-    const sync = () => { owner.textContent = nm.value.trim() ? `Prepared by ${nm.value.trim()}` : ''; GM.store.set('certName', nm.value.trim()); };
+    const sync = () => { owner.textContent = nm.value.trim() ? GM.t('pbBy', nm.value.trim()) : ''; GM.store.set('certName', nm.value.trim()); };
     nm.oninput = sync; sync();
-    main.querySelector('#pb-print').onclick = e => { const t = GM.MODULES.filter(m => filled(m.id)).map(m => `${GM.lessonNo('m' + m.id)}. ${GM.EXTRA[m.id].project.title}\n` + Object.values(ps[m.id].values).filter(Boolean).join('\n')).join('\n\n'); navigator.clipboard?.writeText(t); e.target.textContent = 'Copied'; };
+    main.querySelector('#pb-print').onclick = e => { const t = GM.MODULES.filter(m => filled(m.id)).map(m => `${GM.lessonNo('m' + m.id)}. ${GM.EXTRA[m.id].project.title}\n` + Object.values(ps[m.id].values).filter(Boolean).join('\n')).join('\n\n'); navigator.clipboard?.writeText(t); e.target.textContent = GM.t('copied'); };
     const list = main.querySelector('#entries');
     GM.pathItems().filter(x => x.kind === 'm').map(x => x.ref).forEach(m => {
       const p = GM.EXTRA[m.id].project, s = ps[m.id];
       const div = document.createElement('section'); div.className = 'book-entry';
       div.innerHTML = `<div class="n">${GM.lessonNo('m' + m.id)}</div><h3>${esc(p.title)}</h3><p class="how">${esc(m.title)}. ${esc(p.brief)}</p>` + (filled(m.id)
-        ? `<dl>${p.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${esc(s.values[f.id] || '—')}</dd>`).join('')}</dl>${s.feedback ? `<details open><summary><b>Friend's feedback</b></summary><div class="out" style="margin-top:.6rem">${md(s.feedback)}</div></details>` : ''}`
-        : `<p class="empty-note">Not written yet. ${GM.canOpen(m.id) ? `<a href="#m${m.id}-lab" class="no-print">Write it now</a>` : 'Unlocks with the full course.'}</p>`);
+        ? `<dl>${p.fields.map(f => `<dt>${esc(f.label)}</dt><dd>${esc(s.values[f.id] || '—')}</dd>`).join('')}</dl>${s.feedback ? `<details open><summary><b>${GM.t('projFb')}</b></summary><div class="out" style="margin-top:.6rem">${md(s.feedback)}</div></details>` : ''}`
+        : `<p class="empty-note">${GM.t('pbNone')} ${GM.canOpen(m.id) ? `<a href="#m${m.id}-lab" class="no-print">${GM.t('pbWrite')}</a>` : GM.t('pbLocked')}</p>`);
       list.appendChild(div);
     });
     GM.friend.setContext({ module: null, stepLabel: 'Playbook' });
+    screen('playbook');
   }
 
   /* ---------- library ---------- */
@@ -429,7 +436,7 @@
     groups.forEach(g => {
       const sec = document.createElement('section'); sec.className = 'kit';
       sec.innerHTML = `<h3>${esc(g.title)}</h3>`;
-      if (g.locked) { sec.insertAdjacentHTML('beforeend', `<p class="how">${g.items.length} prompts in the full course. <button class="linkbtn" type="button">Unlock for ₹99</button></p>`); sec.querySelector('button').onclick = () => GM.startCheckout(GM.PAID_PLAN); }
+      if (g.locked) { sec.insertAdjacentHTML('beforeend', `<p class="how">${GM.t('lockedPrompts', g.items.length)} <button class="linkbtn" type="button">${GM.t('unlock99')}</button></p>`); sec.querySelector('button').onclick = () => GM.startCheckout(GM.PAID_PLAN); }
       else {
         const grid = document.createElement('div'); grid.className = 'kit-grid';
         g.items.forEach(k => { const it = document.createElement('div'); it.className = 'kit-item'; it.innerHTML = `<b>${esc(k.title)}</b><pre class="prompt">${promptHTML(k.text)}</pre>`; it.appendChild(copyBtn(k.text)); grid.appendChild(it); });
@@ -438,6 +445,7 @@
       lib.appendChild(sec);
     });
     GM.friend.setContext({ module: null, stepLabel: 'Prompt library' });
+    screen('library');
   }
 
   /* ---------- router ---------- */

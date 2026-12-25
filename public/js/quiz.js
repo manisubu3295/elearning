@@ -41,6 +41,15 @@ const W = {
     practise: '用新题练习', error: '测验加载失败。请检查网络后重试。', retry: '重试',
   },
 };
+W.ms = {
+  intro: (n, need) => `${n} soalan. Jawab ${need} dengan betul untuk lulus. Setiap percubaan membawa set soalan baharu.`,
+  submit: 'Semak jawapan saya', answerAll: 'Jawab semua soalan dahulu.', loading: 'Memuatkan soalan anda…',
+  pass: (s, t) => `Lulus: ${s} daripada ${t} betul. Pelajaran ini selesai.`,
+  fail: (s, t, need) => `${s} daripada ${t} betul. Anda perlukan ${need} untuk lulus. Lihat semula pelajaran, kemudian cuba set baharu.`,
+  right: 'Betul. ', wrong: 'Belum tepat. Lihat semula pelajaran untuk soalan ini.',
+  again: 'Cuba set baharu', wait: s => `Set baharu dalam ${s} saat`, passedBefore: 'Anda sudah lulus kuiz ini.',
+  practise: 'Berlatih dengan set baharu', error: 'Kuiz tidak dapat dimuatkan. Semak sambungan anda dan cuba lagi.', retry: 'Cuba lagi',
+};
 const T = (k, ...a) => { const d = W[GM.lang?.()] || W.en; const v = d[k] ?? W.en[k]; return typeof v === 'function' ? v(...a) : v; };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };

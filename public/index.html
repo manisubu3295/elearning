@@ -17,13 +17,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[
 {"@type":"EducationalOrganization","@id":"https://learn.aadhiraiinnovations.com/#org","name":"e-Learning by Aadhirai Innovations","url":"https://learn.aadhiraiinnovations.com/","parentOrganization":{"@type":"Organization","name":"Aadhirai Innovations","url":"https://www.aadhiraiinnovations.com"},"areaServed":{"@type":"Country","name":"India"},"knowsLanguage":["en-IN","ta-IN"]},
-{"@type":"ItemList","name":"Courses","itemListElement":[{"@type":"ListItem","position":1,"url":"https://learn.aadhiraiinnovations.com/ai-course","name":"The Guessing Machine: How AI Works and How to Use It"}]}
+{"@type":"ItemList","name":"Courses","itemListElement":[{"@type":"ListItem","position":1,"url":"https://learn.aadhiraiinnovations.com/ai-course","name":"The Guessing Machine: How AI Works and How to Use It"},{"@type":"ListItem","position":2,"url":"https://learn.aadhiraiinnovations.com/ai-scam-safety","name":"The Fake Voice: How to Spot AI Scams and Stay Safe"}]}
 ]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Figtree:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/styles.css?v=38">
-<link rel="stylesheet" href="/css/home.css?v=12">
+<link rel="stylesheet" href="/css/home.css?v=14">
 <script>if (location.hash === '#pricing') location.replace('/ai-course#pricing');</script>
 </head>
 <body class="eh">
@@ -78,7 +78,12 @@
         <h2 data-k="coursesH">Courses</h2>
         <p data-k="coursesP">Start with AI. More courses are on the way, and your sign-in will work for all of them.</p>
       </div>
+      <div class="eh-filter">
+        <div class="eh-chips" id="cat-chips" role="group"></div>
+        <input type="search" id="cat-search" class="eh-search" autocomplete="off">
+      </div>
       <div id="catalog"></div>
+      <p class="eh-none" id="cat-none" role="status" hidden></p>
     </div>
   </section>
 
@@ -115,15 +120,15 @@
   </div>
 </footer>
 
-<script src="/js/i18n.js?v=25"></script>
-<script src="/js/access.js?v=22"></script>
+<script src="/js/i18n.js?v=27"></script>
+<script src="/js/access.js?v=23"></script>
 <script src="/js/course-data.js?v=18"></script>
 <script src="/js/course-extra.js?v=10"></script>
 <script src="/js/simple.js?v=13"></script>
-<script src="/js/deep.js?v=11"></script>
+<script src="/js/deep.js?v=15"></script>
 <script src="/js/lang-pack.js?v=23"></script>
 <script src="/js/qr.js?v=15"></script>
-<script src="/js/cert.js?v=20"></script>
+<script src="/js/cert.js?v=21"></script>
 <script>
 (async () => {
   await GM.loadConfig();
@@ -157,16 +162,16 @@
   const X = {
     en: { sub: 'e-Learning', startFree: 'Start free', browse: 'Browse courses', f1h: 'Four languages', f2h: 'Verifiable certificate', f2s: 'Each one has a QR code and its own public check page.',
       f3h: 'Practice with real AI', f3s: 'Live exercises inside every lesson.', f4h: p => `₹${p} for 1 year`, f4s: 'Two lessons are free. No card needed to try.',
-      mLevel: 'Level', mLength: 'Length', mLang: 'Languages', mCert: 'Certificate', certVal: 'Verifiable, with QR code', footP: 'Courses for people who do not write code, in the language they think in.', policies: 'Policies' },
+      mLevel: 'Level', mLength: 'Length', mLang: 'Languages', mCert: 'Certificate', certVal: 'Verifiable, with QR code', catAi: 'AI', catDevops: 'DevOps', catCollege: 'College: first year', find: 'Search courses or lessons', none: 'No course found. Try another word.', cats: 'Course categories', catCollegeP: p => `One payment of ₹${p} opens every college course for 1 year.`, footP: 'Courses for people who do not write code, in the language they think in.', policies: 'Policies' },
     ta: { sub: 'மின்-கற்றல்', startFree: 'இலவசமாகத் தொடங்கு', browse: 'பாடநெறிகளைப் பார்', f1h: 'நான்கு மொழிகள்', f2h: 'சரிபார்க்கக்கூடிய சான்றிதழ்', f2s: 'ஒவ்வொன்றுக்கும் QR குறியீடும் தனி சரிபார்ப்புப் பக்கமும் உண்டு.',
       f3h: 'உண்மையான AI-யுடன் பயிற்சி', f3s: 'ஒவ்வொரு பாடத்திலும் நேரடிப் பயிற்சி.', f4h: p => `1 வருடத்துக்கு ₹${p}`, f4s: 'இரண்டு பாடங்கள் இலவசம். முயற்சிக்க கார்டு தேவையில்லை.',
-      mLevel: 'நிலை', mLength: 'நீளம்', mLang: 'மொழிகள்', mCert: 'சான்றிதழ்', certVal: 'QR குறியீட்டுடன், சரிபார்க்கலாம்', footP: 'கோட் எழுதாதவர்களுக்கான பாடநெறிகள், அவர்கள் சிந்திக்கும் மொழியில்.', policies: 'கொள்கைகள்' },
+      mLevel: 'நிலை', mLength: 'நீளம்', mLang: 'மொழிகள்', mCert: 'சான்றிதழ்', certVal: 'QR குறியீட்டுடன், சரிபார்க்கலாம்', catAi: 'AI', catDevops: 'DevOps', catCollege: 'கல்லூரி: முதல் ஆண்டு', find: 'பாடநெறி தேடுங்கள்', none: 'எந்தப் பாடநெறியும் கிடைக்கவில்லை. வேறு சொல்லை முயலுங்கள்.', cats: 'பாடநெறி வகைகள்', catCollegeP: p => `ஒரே முறை ₹${p}. எல்லாக் கல்லூரிப் பாடநெறிகளும் 1 வருடம் திறந்திருக்கும்.`, footP: 'கோட் எழுதாதவர்களுக்கான பாடநெறிகள், அவர்கள் சிந்திக்கும் மொழியில்.', policies: 'கொள்கைகள்' },
     hi: { sub: 'ई-लर्निंग', startFree: 'मुफ़्त शुरू करें', browse: 'कोर्स देखें', f1h: 'चार भाषाएँ', f2h: 'सत्यापित होने वाला सर्टिफिकेट', f2s: 'हर सर्टिफिकेट पर QR कोड और उसका अपना सार्वजनिक जाँच पेज।',
       f3h: 'असली AI के साथ अभ्यास', f3s: 'हर पाठ में लाइव अभ्यास।', f4h: p => `1 साल के लिए ₹${p}`, f4s: 'दो पाठ मुफ़्त। आज़माने के लिए कार्ड की ज़रूरत नहीं।',
-      mLevel: 'स्तर', mLength: 'अवधि', mLang: 'भाषाएँ', mCert: 'सर्टिफिकेट', certVal: 'QR कोड के साथ, सत्यापित', footP: 'उन लोगों के लिए कोर्स जो कोड नहीं लिखते, उसी भाषा में जिसमें वे सोचते हैं।', policies: 'नीतियाँ' },
+      mLevel: 'स्तर', mLength: 'अवधि', mLang: 'भाषाएँ', mCert: 'सर्टिफिकेट', certVal: 'QR कोड के साथ, सत्यापित', catAi: 'AI', catDevops: 'DevOps', catCollege: 'कॉलेज: पहला साल', find: 'कोर्स या पाठ खोजें', none: 'कोई कोर्स नहीं मिला। कोई और शब्द लिखकर देखें।', cats: 'कोर्स की श्रेणियाँ', catCollegeP: p => `एक बार ₹${p} देने पर कॉलेज के सभी कोर्स 1 साल के लिए खुल जाते हैं।`, footP: 'उन लोगों के लिए कोर्स जो कोड नहीं लिखते, उसी भाषा में जिसमें वे सोचते हैं।', policies: 'नीतियाँ' },
     zh: { sub: '在线学习', startFree: '免费开始', browse: '浏览课程', f1h: '四种语言', f2h: '可验证的证书', f2s: '每份证书都有二维码和独立的公开验证页面。',
       f3h: '与真正的 AI 练习', f3s: '每节课都有实时练习。', f4h: p => `₹${p}，有效期一年`, f4s: '两节课免费，试用无需银行卡。',
-      mLevel: '级别', mLength: '时长', mLang: '语言', mCert: '证书', certVal: '附二维码，可验证', footP: '为不写代码的人准备的课程，用他们思考的语言来学习。', policies: '政策' },
+      mLevel: '级别', mLength: '时长', mLang: '语言', mCert: '证书', certVal: '附二维码，可验证', catAi: 'AI', catDevops: 'DevOps', catCollege: '大学第一年', find: '搜索课程或课时', none: '没有找到课程，换个词试试。', cats: '课程类别', catCollegeP: p => `只需付一次 ₹${p}，所有大学课程开放一年。`, footP: '为不写代码的人准备的课程，用他们思考的语言来学习。', policies: '政策' },
   };
   const XL = X[lang] || X.en;
   // Tamil text lives here; Hindi and Chinese come from the language pack.
@@ -191,19 +196,30 @@
     return { total, n, next, started: n > 0 || Object.keys(steps).length > 0, complete: n >= total };
   };
 
-  // The catalogue. To add a course later, add an entry here with its own progress function.
-  const CATALOG = [{ id: 'ai', href: '/ai-course', clip: 'c-night', title: L.courseTitle, line: L.courseLine, progress: aiProgress }];
-  document.getElementById('foot-course').textContent = L.courseTitle.split(/[:：]/)[0];
+  // The catalogue. Every folder in content/courses is listed by the server (/api/courses): nothing to add here.
+  const read = (cid, k, d) => { try { return JSON.parse(localStorage.getItem(`gm_${cid}_${k}`)) ?? d; } catch { return d; } };
+  const more = (await GM.api('/api/courses?l=' + lang).catch(() => ({ courses: [] }))).courses.map(x => ({ ...x, start: x.learn + '#' + x.items[0].key, cert: x.learn + '#certificate', soloLang: true, progress: () => {
+    const d = new Set(x.progress?.done || read(x.id, 'done', [])), dd = new Set(x.progress?.deepDone || read(x.id, 'deepDone', [])), steps = read(x.id, 'steps', {});
+    const items = x.items.map(i => ({ done: i.key[0] === 'm' ? d.has(+i.key.slice(1)) : dd.has(i.key), n: i.n, title: i.title, href: `${x.learn}#${i.key}`, clip: i.clip, partial: (steps[i.key.slice(1)] || []).length > 0 && i.key[0] === 'm' }));
+    const n = items.filter(i => i.done).length;
+    return { total: items.length, n, next: items.find(i => !i.done) || null, started: n > 0 || Object.keys(steps).length > 0, complete: n >= items.length };
+  } }));
+  const CATALOG = [{ id: 'ai', category: 'ai', href: '/ai-course', clip: 'c-night', title: L.courseTitle, short: L.courseTitle.split(/[:：]/)[0], line: L.courseLine, hours: L.hours, level: L.level, plus: GM.plan() === 'full', start: '/course.html#m1', cert: '/course.html#certificate', langs: ['en', 'ta', 'hi', 'zh'], progress: aiProgress }, ...more];
+  document.getElementById('foot-course').textContent = CATALOG[0].short;
+  // The college courses share one line in the footer; the others are listed by name.
+  if (more.some(x => x.category === 'college')) document.getElementById('foot-course').closest('ul').insertAdjacentHTML('beforeend', `<li><a href="#cat-college">${esc(XL.catCollege)}</a></li>`);
+  more.filter(x => x.category !== 'college').forEach(x => document.getElementById('foot-course').closest('ul').insertAdjacentHTML('beforeend', `<li><a href="${x.href}">${esc(x.short)}</a></li>`));
 
   const bar = (n, t) => `<div class="eh-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${n}"><i style="width:${Math.round(n / t * 100)}%"></i></div>`;
-  const paid = GM.plan() === 'full';
-  const goTo = q => q.complete ? '/course.html#certificate' : q.next.href;
-  const c = CATALOG[0], p = c.progress();
+  const goTo = (x, q) => q.complete ? x.cert : q.next.href;
+  // The continue bar follows a course in progress; the AI course comes first when nothing is open.
+  const states = CATALOG.map(x => ({ x, q: x.progress() }));
+  const { x: c, q: p } = states.find(s => s.q.started && !s.q.complete) || states.find(s => s.q.started) || states[0];
 
   // Hero buttons: start, or pick up where you left off.
   const heroCta = document.getElementById('hero-cta'), hint = document.getElementById('hero-hint');
   if (p.started) {
-    heroCta.innerHTML = `<a class="eh-btn" href="${goTo(p)}">${esc(p.complete ? L.cert : L.resume)}</a><a class="eh-btn line" href="#courses">${esc(XL.browse)}</a>`;
+    heroCta.innerHTML = `<a class="eh-btn" href="${goTo(c, p)}">${esc(p.complete ? L.cert : L.resume)}</a><a class="eh-btn line" href="#courses">${esc(XL.browse)}</a>`;
     hint.textContent = L.of(p.n, p.total);
     document.getElementById('top-cta').hidden = true;   // the continue bar sits right below
   } else {
@@ -218,31 +234,34 @@
     const nx = p.next;
     r.innerHTML = `<div class="wrap eh-resume-in">
       <img src="/media/video/${nx ? nx.clip : c.clip}.jpg" alt="">
-      <div><small>${esc(L.cont)}</small><b>${esc(c.title.split(/[:：]/)[0])}</b><span class="eh-next">${nx ? `${esc(nx.partial ? L.inProgress : L.next)}: ${nx.n}. ${esc(nx.title)}` : esc(L.done)}</span></div>
+      <div><small>${esc(L.cont)}</small><b>${esc(c.short)}</b><span class="eh-next">${nx ? `${esc(nx.partial ? L.inProgress : L.next)}: ${nx.n}. ${esc(nx.title)}` : esc(L.done)}</span></div>
       <div class="eh-prog">${bar(p.n, p.total)}<p class="eh-count">${esc(L.of(p.n, p.total))}</p></div>
-      <a class="eh-btn sm" href="${goTo(p)}">${esc(p.complete ? L.cert : L.resume)}</a></div>`;
+      <a class="eh-btn sm" href="${goTo(c, p)}">${esc(p.complete ? L.cert : L.resume)}</a></div>`;
   }
 
   // Course panel.
   const grid = document.getElementById('catalog');
-  CATALOG.forEach(x => {
+  const HEAD = { ai: XL.catAi, devops: XL.catDevops, college: XL.catCollege };
+  // One category shows at a time. The search looks at course names, their one-line summary and lesson names.
+  const cards = [];
+  Object.keys(HEAD).flatMap(k => CATALOG.filter(x => x.category === k)).forEach(x => {
     const q = x.progress();
     const el = document.createElement('article'); el.className = 'eh-course';
     el.innerHTML = `<a class="eh-course-media" href="${x.href}" tabindex="-1" aria-hidden="true"><img src="/media/video/${x.clip}.jpg" alt="" loading="lazy"></a>
       <div class="eh-course-body">
-        <p class="eh-tag">${esc(paid ? 'Plus' : L.firstFree)}</p>
+        <p class="eh-tag">${esc(x.plus ? 'Plus' : L.firstFree)}</p>
         <h3><a href="${x.href}">${esc(x.title)}</a></h3>
         <p class="eh-course-line">${esc(x.line)}</p>
         <dl class="eh-meta">
-          <div><dt>${esc(XL.mLevel)}</dt><dd>${esc(L.level)}</dd></div>
-          <div><dt>${esc(XL.mLength)}</dt><dd>${esc(L.lessons(q.total))}<small>${esc(L.hours)}</small></dd></div>
-          <div><dt>${esc(XL.mLang)}</dt><dd>English, தமிழ், हिन्दी, 中文</dd></div>
+          <div><dt>${esc(XL.mLevel)}</dt><dd>${esc(x.level)}</dd></div>
+          <div><dt>${esc(XL.mLength)}</dt><dd>${esc(L.lessons(q.total))}<small>${esc(x.hours)}</small></dd></div>
+          <div><dt>${esc(XL.mLang)}</dt><dd>${x.langs.map(k => ({ en: 'English', ta: 'தமிழ்', hi: 'हिन्दी', zh: '中文', ms: 'Bahasa Melayu' }[k])).join(', ')}</dd></div>
           <div><dt>${esc(XL.mCert)}</dt><dd>${esc(XL.certVal)}</dd></div>
         </dl>
         ${q.started ? `<div class="eh-course-prog">${bar(q.n, q.total)}<p class="eh-count">${esc(L.of(q.n, q.total))}</p></div>` : ''}
         <div class="eh-course-foot">
-          <span class="eh-price">${paid ? '<span class="plus-badge">Plus</span>' : `₹${price}<small>${esc(L.perYear)}</small>`}</span>
-          <span class="eh-cta"><a class="eh-btn line sm" href="${x.href}">${esc(L.view)}</a><a class="eh-btn sm" href="${q.started ? goTo(q) : '/course.html#m1'}">${esc(q.started ? (q.complete ? L.cert : L.resume) : L.startFree)}</a></span>
+          <span class="eh-price">${x.plus ? '<span class="plus-badge">Plus</span>' : `₹${price}<small>${esc(L.perYear)}</small>`}</span>
+          <span class="eh-cta"><a class="eh-btn line sm" href="${x.href}">${esc(L.view)}</a><a class="eh-btn sm" href="${q.started ? goTo(x, q) : x.start}">${esc(q.started ? (q.complete ? L.cert : L.resume) : L.startFree)}</a></span>
         </div>
       </div>`;
     const media = el.querySelector('.eh-course-media');
@@ -253,8 +272,35 @@
     });
     media.addEventListener('mouseleave', () => media.querySelector('video')?.remove());
     grid.appendChild(el);
+    const lessons = x.items ? x.items.map(i => i.title) : [...GM.MODULES, ...GM.DEEP].map(m => m.title);
+    cards.push({ el, cat: x.category, text: [x.title, x.short, x.line, x.href, ...lessons].join(' ').toLowerCase() });
   });
   grid.insertAdjacentHTML('beforeend', `<div class="eh-soon"><b>${esc(L.soonH)}</b><span>${esc(L.soonP)}</span></div>`);
+
+  const kinds = Object.keys(HEAD).filter(k => cards.some(d => d.cat === k));
+  const chips = document.getElementById('cat-chips'), search = document.getElementById('cat-search'), none = document.getElementById('cat-none');
+  chips.setAttribute('aria-label', XL.cats); search.placeholder = XL.find; search.setAttribute('aria-label', XL.find); none.textContent = XL.none;
+  chips.innerHTML = kinds.map(k => `<button type="button" class="eh-chip" id="cat-${k}" data-cat="${k}">${esc(HEAD[k])} <span></span></button>`).join('');
+  document.querySelector('.eh-filter').insertAdjacentHTML('beforeend', `<p class="eh-cat-note" hidden>${esc(XL.catCollegeP(price))}</p>`);
+  const note = document.querySelector('.eh-cat-note'), soon = grid.querySelector('.eh-soon');
+  const fromHash = () => kinds.find(k => location.hash === '#cat-' + k);
+  let pick = fromHash() || (p.started && c.category) || kinds[0];
+  const show = () => {
+    const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = cards.filter(d => words.every(w => d.text.includes(w)));
+    // Nothing in this category but something in another: move there, so a search never looks empty by mistake.
+    if (words.length && hits.length && !hits.some(d => d.cat === pick)) pick = hits[0].cat;
+    cards.forEach(d => { d.el.hidden = d.cat !== pick || !hits.includes(d); });
+    chips.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.cat === pick); b.querySelector('span').textContent = hits.filter(d => d.cat === b.dataset.cat).length; });
+    note.hidden = pick !== 'college' || !hits.length; none.hidden = hits.length > 0; soon.hidden = words.length > 0;
+  };
+  chips.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; pick = b.dataset.cat; history.replaceState(null, '', '#cat-' + pick); show(); });
+  search.addEventListener('input', show);
+  const jump = () => { const k = fromHash(); if (!k) return; pick = k; search.value = ''; show(); document.getElementById('courses').scrollIntoView(); };
+  addEventListener('hashchange', jump);
+  // A second click on the same footer link does not change the address, so it is handled here too.
+  document.querySelector('a[href="#cat-college"]')?.addEventListener('click', () => setTimeout(jump));
+  show(); jump();
 
   // Sample certificate beside the hero film, drawn by the same code that makes real ones.
   const cv = document.getElementById('cert-sample');

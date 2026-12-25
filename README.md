@@ -106,6 +106,12 @@ Standard landscape A4 layout: issuer, "Certificate of Completion", learner name,
 certificate number and a QR code to its public check page (`/verify/<ID>`). Learners can download it (high-resolution PNG),
 add it to their LinkedIn profile, and share it on LinkedIn, WhatsApp, Instagram, Facebook and X.
 
+## More courses
+
+Every folder in `content/courses/` is one course. The server finds it by itself: home page card, landing page, player, sign-in, payment, quiz, certificate and dashboard all work without code changes. The template is locked: read `docs/COURSE_TEMPLATE.md` before making a course, then run `npm run check-course <id>` and `npm run check-screens <id>`.
+
+`content/quiz-bank.json` and `content/courses/*/quiz-bank.json` hold the quiz answers. They are not in Git: copy them to the server yourself. A course without its quiz bank stays switched off (the server says so when it starts).
+
 ## Files
 - `server.js`: website, sign-in, email, payments, certificates, admin, AI proxy.
 - `content/`: lesson text, quizzes and prompts (server-only).

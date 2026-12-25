@@ -9,9 +9,15 @@ GM.PLANS = {
 GM.PAID_PLAN = 'full';
 
 const SYNC_KEYS = ['done', 'deepDone'];
+// Each course keeps its own progress on the device (gm_<course>_done). A few settings belong to the
+// person, not the course, and are shared. The AI course has no prefix.
+GM.COURSE_KEY = window.GM.COURSE_ID && GM.COURSE_ID !== 'ai' ? GM.COURSE_ID : '';
+GM.courseUrl = GM.COURSE_URL || '/course.html';
+const SHARED_KEYS = ['lang', 'friendOpen', 'friendTips', 'friendPos', 'friendTucked', 'certName', 'listenAuto', 'listenRate'];
+GM.storeKey = k => 'gm_' + (GM.COURSE_KEY && !SHARED_KEYS.includes(k) ? GM.COURSE_KEY + '_' : '') + k;
 GM.store = {
-  get(k, d) { try { const v = localStorage.getItem('gm_' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { localStorage.setItem('gm_' + k, JSON.stringify(v)); },
+  get(k, d) { try { const v = localStorage.getItem(GM.storeKey(k)); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { localStorage.setItem(GM.storeKey(k), JSON.stringify(v)); },
 };
 
 GM.me = { email: null, plan: 'trial' };
@@ -23,7 +29,8 @@ GM.trialRunsLeft = () => GM.plan() === 'trial' ? Math.max(0, GM.PLANS.trial.labR
 GM.useTrialRun = () => { if (GM.plan() === 'trial') GM.store.set('trialRuns', GM.store.get('trialRuns', 0) + 1); };
 
 const api = async (url, body) => {
-  const r = await fetch(url, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const course = GM.COURSE_KEY ? { 'X-Course': GM.COURSE_KEY } : {};
+  const r = await fetch(url, body === undefined ? { credentials: 'same-origin', headers: course } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...course }, body: JSON.stringify(body) });
   const data = await r.json().catch(() => ({ error: 'The server sent an unreadable reply.' }));
   if (!r.ok || data.error) { const e = new Error(data.error || 'Request failed'); e.data = data; e.status = r.status; throw e; }
   return data;
@@ -35,7 +42,7 @@ GM.api = api;
 // in are handed over as signed tokens.
 GM.applyServerProgress = (p) => {
   if (!p) return;
-  for (const k of SYNC_KEYS) localStorage.setItem('gm_' + k, JSON.stringify(p[k] || []));
+  for (const k of SYNC_KEYS) GM.store.set(k, p[k] || []);
 };
 const mergeProgress = GM.applyServerProgress;
 let syncT = null;
@@ -44,7 +51,7 @@ GM.syncProgress = () => {
   const tokens = GM.store.get('passTokens', []);
   if (!tokens.length) return;
   clearTimeout(syncT);
-  syncT = setTimeout(() => api('/api/progress', { passTokens: tokens }).then(r => { localStorage.removeItem('gm_passTokens'); GM.applyServerProgress(r.progress); GM.onProgress?.(); }).catch(() => {}), 300);
+  syncT = setTimeout(() => api('/api/progress', { passTokens: tokens }).then(r => { localStorage.removeItem(GM.storeKey('passTokens')); GM.applyServerProgress(r.progress); GM.onProgress?.(); }).catch(() => {}), 300);
 };
 
 GM.config = null;
@@ -125,7 +132,7 @@ GM.signIn = () => new Promise(resolve => {
   };
   setTimeout(() => inE.focus(), 30);
 });
-GM.signOut = async () => { await api('/api/auth/logout', {}).catch(() => {}); ['done', 'deepDone', 'steps', 'projects', 'certName', 'passTokens'].forEach(k => localStorage.removeItem('gm_' + k)); location.reload(); };
+GM.signOut = async () => { await api('/api/auth/logout', {}).catch(() => {}); Object.keys(localStorage).filter(k => /^gm_(?:[a-z][a-z0-9-]*_)?(?:done|deepDone|steps|projects|certName|passTokens)$/.test(k)).forEach(k => localStorage.removeItem(k)); location.reload(); };
 
 /* ---------- checkout ---------- */
 const loadRazorpay = () => new Promise((res, rej) => {
@@ -138,7 +145,7 @@ GM.fmtDate = iso => new Date(iso).toLocaleDateString(GM.locale?.() || 'en-IN', {
 GM.renewUntil = () => { const base = GM.plan() === 'full' && GM.me?.expiresAt ? new Date(GM.me.expiresAt) : new Date(); base.setDate(base.getDate() + (GM.me?.accessDays || GM.config?.accessDays || 365)); return base.toISOString(); };
 GM.startCheckout = async () => {
   await GM.loadConfig();
-  if (GM.plan() === 'full' && !GM.me?.canRenew) { location.href = '/course.html'; return; }
+  if (GM.plan() === 'full' && !GM.me?.canRenew) { location.href = GM.courseUrl; return; }
   if (!GM.me?.email && !(await GM.signIn())) return;
   if (GM.plan() === 'full' && !GM.me?.canRenew) { location.reload(); return; }
   if (GM.me?.expiresAt && !GM._renewOk) {   // a renewal: say what they get before the payment window opens
@@ -173,16 +180,16 @@ GM.startCheckout = async () => {
 GM.celebratePlus = () => GM.modal({
   title: T('plusTitle', 'Welcome to Plus'),
   body: GM.me?.expiresAt ? GM.t('plusBodyUntil', GM.fmtDate(GM.me.expiresAt)) : T('plusBody', 'Every lesson, AI practice, ready prompt and your certificate are now open. Your progress is saved to your email.'),
-  actions: [{ label: T('startLearning', 'Start learning'), primary: true, run: () => { if (location.pathname.startsWith('/course')) location.reload(); else location.href = '/course.html'; } }],
+  actions: [{ label: T('startLearning', 'Start learning'), primary: true, run: () => { if (location.pathname === GM.courseUrl || location.pathname.startsWith('/course')) location.reload(); else location.href = GM.courseUrl; } }],
 });
 GM.grantPlan = () => {};
 GM.renewBar = () => {
-  const m = GM.me; if (!m?.email || !m.expiresAt || !m.canRenew || sessionStorage.getItem('gm_renewbar_off') === m.expiresAt) return;
+  const m = GM.me; if (!m?.email || !m.expiresAt || !m.canRenew || sessionStorage.getItem('gm_renewbar_off' + GM.COURSE_KEY) === m.expiresAt) return;
   const bar = document.createElement('div'); bar.className = 'renew-bar' + (m.expired ? ' ended' : ''); bar.setAttribute('role', 'status');
   bar.innerHTML = `<p>${m.expired ? GM.t('expiredBar', GM.fmtDate(m.expiresAt)) : GM.t('renewSoonBar', m.daysLeft, GM.fmtDate(m.expiresAt))}</p>
     <button class="btn small gold" type="button">${GM.t('renewBtn', m.price || 99)}</button><button class="renew-x" type="button" aria-label="${T('close', 'Close')}">×</button>`;
   bar.querySelector('.btn').onclick = () => GM.startCheckout();
-  bar.querySelector('.renew-x').onclick = () => { sessionStorage.setItem('gm_renewbar_off', m.expiresAt); bar.remove(); };
+  bar.querySelector('.renew-x').onclick = () => { sessionStorage.setItem('gm_renewbar_off' + GM.COURSE_KEY, m.expiresAt); bar.remove(); };
   document.body.prepend(bar);
 };
 window.addEventListener('load', async () => {

@@ -9,7 +9,13 @@ GM.LANGS = {
   ta: { native: 'தமிழ்', sub: 'தமிழில் கற்க', locale: 'ta-IN' },
   hi: { native: 'हिन्दी', sub: 'हिन्दी में सीखें', locale: 'hi-IN' },
   zh: { native: '中文', sub: '用中文学习', locale: 'zh-CN' },
+  ms: { native: 'Bahasa Melayu', sub: 'Belajar dalam bahasa Melayu', locale: 'ms-MY' },   // only courses that list it
 };
+// A course can offer fewer languages (set by its page).
+if (GM.COURSE_LANGS) for (const l of Object.keys(GM.LANGS)) if (!GM.COURSE_LANGS.includes(l)) delete GM.LANGS[l];
+if (!GM.COURSE_LANGS) delete GM.LANGS.ms;
+// Chinese has no spaces between words: each character counts.
+GM.wordCount = s => (s.match(/[\u3400-\u9fff]|[^\s\u3400-\u9fff]+/g) || []).length;
 GM.lang = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return GM.LANGS[l] ? l : 'en'; } catch { return 'en'; } };
 GM.setLang = l => { localStorage.setItem(KEY, JSON.stringify(l)); location.reload(); };
 GM.locale = () => GM.LANGS[GM.lang()].locale;
@@ -17,6 +23,14 @@ document.documentElement.lang = GM.lang();
 if (GM.lang() !== 'en') document.documentElement.classList.add(GM.lang());
 
 const EN = {
+  // course player
+  filmDone: "That's the film. Ready to get hands-on?", goPlay: 'Go to Play', previewDone: n => `That was the free preview of lesson ${n}.`, unlockFull: 'Unlock the full course',
+  fullMarks: t => `Full marks. You've completed **${t}**.`, passedSome: (s, n, t) => `${s} of ${n}: you passed **${t}**.`,
+  caseScenario: 'A scenario to learn from', caseReal: 'From the real world', kitH: 'Field kit', kitSub: 'Copy these into ChatGPT, Gemini or any assistant. Replace the [brackets].',
+  projBtn: "Get Friend's feedback", projFb: "Friend's feedback", projSaved: 'Saved to your notebook', projNeed: 'Write at least one answer first.', projReading: 'Reading your work…', projFbSaved: 'Feedback saved to your notebook',
+  playbookSub: 'Your own prompts and notes', playbookH: 'My AI notebook', pbCount: (n, t) => `${n} of ${t} written. What you write in "Make it yours" appears here, saved on this device.`, pbName: 'Your name for the cover', pbCopy: 'Copy my notebook', pbBy: n => `Prepared by ${n}`,
+  pbNone: 'Not written yet.', pbWrite: 'Write it now', pbLocked: 'Unlocks with the full course.', lockedPrompts: n => `${n} prompts in the full course.`,
+  frNext: l => `Next is **${l}**.`, frGo: l => `Go to ${l}`, frNextL: t => `Next: **${t}**.`, frOpen: 'Open the next lesson', frLast: "That's the last lesson. Your final project and certificate are next.", frCert: 'Go to the certificate', frPick: 'Pick any lesson from the list to begin.', frOut: "You've used the questions included in the free trial. The full course gives you unlimited conversations with me.",
   // yearly access + renewal
   plusUntil: d => `Plus until ${d}`, plusEnded: d => `Plus ended on ${d}`, renewBtn: p => `Renew for ₹${p}`,
   renewSoonBar: (n, d) => `Your Plus access ends in ${n} ${n === 1 ? 'day' : 'days'} (${d}). Renew now and the new year is added on top.`,
@@ -61,6 +75,13 @@ const EN = {
   thinking: 'Thinking…', replyFriend: 'Reply to Friend', skipTrick: 'Skip trick', nextStep: 'Next', taDa: 'Ta-da! Continue', friendsMagic: "Friend's magic",
 };
 const TA = {
+  filmDone: 'படம் முடிந்தது. செய்து பார்க்கத் தயாரா?', goPlay: 'விளையாட்டுக்குச் செல்', previewDone: n => `இது பாடம் ${n}-இன் இலவச முன்னோட்டம்.`, unlockFull: 'முழுப் பாடநெறியைத் திற',
+  fullMarks: t => `முழு மதிப்பெண்! **${t}** பாடத்தை முடித்துவிட்டீர்கள்.`, passedSome: (s, n, t) => `${n}-ல் ${s} சரி: **${t}** பாடத்தில் தேர்ச்சி.`,
+  caseScenario: 'கற்றுக்கொள்ள ஒரு சூழல்', caseReal: 'உண்மையில் நடந்தது', kitH: 'தயார் ப்ராம்ப்ட்கள்', kitSub: 'ChatGPT, Gemini அல்லது எந்த AI ஆப்பிலும் ஒட்டுங்கள். [அடைப்புக்குறி] பகுதிகளை மாற்றுங்கள்.',
+  projBtn: 'Friend-இன் கருத்தைப் பெறு', projFb: 'Friend-இன் கருத்து', projSaved: 'உங்கள் குறிப்பேட்டில் சேமிக்கப்பட்டது', projNeed: 'முதலில் ஒரு பதிலாவது எழுதுங்கள்.', projReading: 'உங்கள் பதிலைப் படிக்கிறேன்…', projFbSaved: 'கருத்து உங்கள் குறிப்பேட்டில் சேமிக்கப்பட்டது',
+  playbookSub: 'உங்கள் சொந்த ப்ராம்ப்ட்கள், குறிப்புகள்', playbookH: 'என் AI குறிப்பேடு', pbCount: (n, t) => `${t}-ல் ${n} எழுதப்பட்டது. பாடங்களில் நீங்கள் எழுதுவது இந்தச் சாதனத்தில் சேமிக்கப்பட்டு இங்கே தெரியும்.`, pbName: 'அட்டையில் வர வேண்டிய பெயர்', pbCopy: 'என் குறிப்பேட்டை நகலெடு', pbBy: n => `எழுதியவர்: ${n}`,
+  pbNone: 'இன்னும் எழுதவில்லை.', pbWrite: 'இப்போது எழுது', pbLocked: 'முழுப் பாடநெறியுடன் திறக்கும்.', lockedPrompts: n => `முழுப் பாடநெறியில் ${n} ப்ராம்ப்ட்கள்.`,
+  frNext: l => `அடுத்தது **${l}**.`, frGo: l => `${l}: செல்`, frNextL: t => `அடுத்து: **${t}**.`, frOpen: 'அடுத்த பாடத்தைத் திற', frLast: 'இதுவே கடைசிப் பாடம். அடுத்து உங்கள் இறுதித் திட்டமும் சான்றிதழும்.', frCert: 'சான்றிதழுக்குச் செல்', frPick: 'தொடங்க, பட்டியலிலிருந்து ஒரு பாடத்தைத் தேர்ந்தெடுங்கள்.', frOut: 'இலவச முயற்சிக்கான கேள்விகள் முடிந்தன. முழுப் பாடநெறியில் என்னிடம் எவ்வளவு வேண்டுமானாலும் கேட்கலாம்.',
   plusUntil: d => `Plus ${d} வரை`, plusEnded: d => `Plus ${d} அன்று முடிந்தது`, renewBtn: p => `₹${p}-க்கு புதுப்பி`,
   renewSoonBar: (n, d) => `உங்கள் Plus அணுகல் இன்னும் ${n} நாட்களில் (${d}) முடியும். இப்போது புதுப்பித்தால் புதிய வருடம் மீதி நாட்களுக்கு மேல் சேரும்.`,
   expiredBar: d => `உங்கள் Plus அணுகல் ${d} அன்று முடிந்தது. உங்கள் முன்னேற்றமும் சான்றிதழும் பாதுகாப்பாக உள்ளன. எல்லாப் பாடங்களையும் மீண்டும் திறக்கப் புதுப்பியுங்கள்.`,
@@ -102,7 +123,7 @@ const TA = {
   thinking: 'யோசிக்கிறேன்…', replyFriend: 'Friend-க்கு பதில் சொல்லுங்கள்', skipTrick: 'தவிர்', nextStep: 'அடுத்து', taDa: 'டா-டா! தொடருங்கள்', friendsMagic: 'Friend-இன் மந்திரம்',
 };
 // Tamil is built in; Hindi and Chinese screen text arrive with the language pack (GM.L10N[lang].ui).
-GM.t = (k, ...a) => { const l = GM.lang(); const D = l === 'ta' ? TA : GM.L10N?.[l]?.ui; const v = (D && D[k] !== undefined) ? D[k] : EN[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
+GM.t = (k, ...a) => { const l = GM.lang(), own = GM.PACK?.ui?.[k]; if (own !== undefined) return typeof own === 'function' ? own(...a) : own; const D = l === 'ta' ? TA : GM.L10N?.[l]?.ui; const v = (D && D[k] !== undefined) ? D[k] : EN[k]; return typeof v === 'function' ? v(...a) : (v ?? k); };
 // A language switch button: <button data-lang-toggle>
 // First visit: ask once which language. The choice is saved; the top button changes it later.
 GM.langChosen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
@@ -111,7 +132,7 @@ function askLang() {
   const d = document.createElement('div');
   d.className = 'lang-pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'lp-h');
   d.innerHTML = `<div class="lang-pick-box">
-    <h2 id="lp-h"><span>Choose your language</span><span lang="ta">மொழியைத் தேர்ந்தெடுங்கள்</span><span lang="hi">अपनी भाषा चुनें</span><span lang="zh">选择语言</span></h2>
+    <h2 id="lp-h">${Object.entries({ en: 'Choose your language', ta: 'மொழியைத் தேர்ந்தெடுங்கள்', hi: 'अपनी भाषा चुनें', zh: '选择语言', ms: 'Pilih bahasa' }).filter(([k]) => GM.LANGS[k]).map(([k, v]) => `<span lang="${k}">${v}</span>`).join('')}</h2>
     <div class="lang-pick-row">
       ${Object.entries(GM.LANGS).map(([k, v]) => `<button type="button" data-pick="${k}" lang="${k}"><b>${v.native}</b><small>${v.sub}</small></button>`).join('')}
     </div>
@@ -120,7 +141,7 @@ function askLang() {
   d.addEventListener('click', e => {
     const b = e.target.closest('[data-pick]'); if (!b) return;
     const l = b.dataset.pick;
-    if (l === GM.lang()) { localStorage.setItem(KEY, JSON.stringify(l)); d.remove(); } else GM.setLang(l);
+    if (l === GM.lang()) { localStorage.setItem(KEY, JSON.stringify(l)); d.remove(); document.dispatchEvent(new Event('gm:lang')); } else GM.setLang(l);
   });
   document.body.appendChild(d);
   d.querySelector('button').focus();
