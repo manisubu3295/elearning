@@ -221,3 +221,9 @@ html.ta .eh-how h2, html.hi .eh-how h2 { max-width: none; }
   .eh-top .lang-btn::before { content: "A/அ"; font-size: .78rem; }
 }
 @media (max-width: 360px) { .eh-resume-in { grid-template-columns: 1fr; } .eh-resume-in .eh-btn { width: 100%; } }
+
+.eh-faq { border-top: 1px solid var(--e-rule); }
+.eh-faq h2 { margin: 0 0 1.6rem; }
+.eh-faq details { border-bottom: 1px solid var(--e-rule); }
+.eh-faq summary { cursor: pointer; padding: 1.1rem 0; font: 600 1.05rem/1.45 var(--body); color: var(--e-ink); }
+.eh-faq p { margin: 0 0 1.2rem; max-width: 72ch; line-height: 1.7; color: var(--e-muted); }

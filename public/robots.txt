@@ -5,20 +5,65 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /verify/
 
-# AI search and answer engines are welcome to read and cite the course page.
+# AI search and answer engines are welcome to read and cite the public pages.
 User-agent: GPTBot
 Allow: /
 Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
 Disallow: /verify/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
 Disallow: /verify/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /verify/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin
 Disallow: /verify/
 
 Sitemap: https://learn.aadhiraiinnovations.com/sitemap.xml

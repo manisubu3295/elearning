@@ -216,12 +216,16 @@ function serveCoursePage(req, res, kind, cid) {
   const LN = { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी', zh: '中文', ms: 'Bahasa Melayu' };
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Course', name: I.full, description: W.lede, url, inLanguage: c.man.langs, provider: { '@type': 'Organization', name: ISSUER, url: 'https://www.aadhiraiinnovations.com' },
-      offers: { '@type': 'Offer', price: PRICE_INR, priceCurrency: 'INR', category: 'Paid', availability: 'https://schema.org/InStock', url: url + '#pricing' },
+      offers: { '@type': 'Offer', price: PRICE_INR, priceCurrency: 'INR', category: 'Paid', areaServed: { '@type': 'Country', name: 'India' }, availability: 'https://schema.org/InStock', url: url + '#pricing' },
       hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online', courseWorkload: `PT${c.hours}H` } },
+    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Courses', item: SITE_URL + '/' }, { '@type': 'ListItem', position: 2, name: I.full, item: url }] },
     { '@type': 'FAQPage', mainEntity: W.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
   const vars = { title: en.title, full: I.full, desc, url, site: SITE_URL, landing: I.landing, learn: I.url, clip: c.man.heroClip, price: PRICE_INR, lessons: n, langNames: c.man.langs.map(l => LN[l]).join(', '),
     h1: W.h1, lede: W.lede, nLang: c.man.langs.length };
   html = html.replace(/\{\{(\w+)\}\}/g, (_, k) => esc(vars[k] ?? '')).replace('/*BOOT*/', () => `window.GM={COURSE_ID:${jsonIn(cid)},COURSE_LANGS:${jsonIn(c.man.langs)},COURSE_URL:${jsonIn(I.url)}};`).replace('/*LD*/{}', () => jsonIn(ld));
+  // The page draws itself with JavaScript. Search and AI crawlers that do not run it get the same words here.
+  const plain = `<noscript><article><h1>${esc(W.h1)}</h1><p>${esc(W.lede)}</p><p>${esc(`${n} short lessons. Languages: ${vars.langNames}. ₹${PRICE_INR} for 1 year, two lessons free. Online, for learners across India.`)}</p><h2>Lessons</h2><ol>${en.lessons.map(x => `<li>${esc(x.title)}. ${esc(x.line)}</li>`).join('')}</ol><h2>Questions</h2>${W.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/">All courses</a></p></article></noscript>`;
+  html = html.replace('</head>', () => '<meta name="geo.region" content="IN-TN">\n</head>').replace('</body>', () => plain + '\n</body>');
   sendText(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'no-cache' });
 }
 // The catalogue for the home page: every template course, with this learner's progress when signed in.
