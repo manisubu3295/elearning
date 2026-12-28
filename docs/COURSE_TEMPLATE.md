@@ -12,7 +12,7 @@ Do not change these files for one course. A change affects every course, needs t
 1. **Lessons in 5 steps**: Watch (film, about 40 seconds), Learn (points with examples, a story, a real case), Play (one game), Try with AI (live practice), Quiz (5 questions from the bank, 4 to pass).
 2. **Three stages**, 10 or so lessons, and short checklist chapters without a quiz.
 3. Ready prompts, a notebook, a final project in three parts, a certificate that anyone can verify, and Friend.
-4. **Two free lessons.** Plus is ₹99 for one year. No other price levels.
+4. **Two free lessons.** Plus is ₹499 for one year, with a Christmas and New Year offer of ₹99 until `OFFER_ENDS` (see `.env.example`). Course words say ₹99; the server shows ₹499 after the offer. No other price levels.
 5. **Audio on every screen**: a Listen button on every page, window and language; it first says what the screen is, then reads it. On the first visit it asks whether to read every screen.
 
 ## Writing rules

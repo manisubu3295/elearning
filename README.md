@@ -2,7 +2,7 @@
 
 An AI course for people who don't write code: how AI works and how to use it. 12 lessons plus 8 deeper chapters
 (AI agents, automation, your future with AI and more), in English and Tamil. Live AI practice with Google Gemini,
-sign-in with an emailed code, Razorpay payment (₹99 for one year of "Plus"), and a standard certificate with a QR code that anyone can verify.
+sign-in with an emailed code, Razorpay payment (₹499 for one year of "Plus", ₹99 during the offer that ends on `OFFER_ENDS`), and a standard certificate with a QR code that anyone can verify.
 
 No packages to install: it runs on Node.js 18 or newer.
 
@@ -74,7 +74,7 @@ Also copy the `data/` folder off the server regularly (for example a nightly `rs
 The JSON file suits thousands of learners on one server. Beyond that, move to a real database.
 
 ## Yearly access
-- Each ₹99 payment gives **365 days** of Plus (`ACCESS_DAYS` in `.env` changes this). Nothing renews automatically.
+- Each payment gives **365 days** of Plus (`ACCESS_DAYS` in `.env` changes this). Nothing renews automatically.
 - Learners can renew in the last 30 days. The new year is added on top of the days they still have.
 - Reminder emails go out 30 days and 7 days before access ends, and on the day it ends (the server checks every 6 hours).
 - After access ends, progress and certificates stay. Paid lessons close until they renew.

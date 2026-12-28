@@ -32,7 +32,16 @@ const DEV_UNLOCK = !IS_PROD && env('DEV_UNLOCK', 'false') === 'true';
 const TRUST_PROXY = env('TRUST_PROXY', 'false') === 'true'; // true when running behind Nginx, Caddy, Render, Railway…
 const ADMIN_TOKEN = env('ADMIN_TOKEN');
 const SIGNATORY = { name: env('CERT_SIGNATORY_NAME'), title: env('CERT_SIGNATORY_TITLE', 'Founder') };
-const PRICE_INR = Number(env('PRICE_INR', 99));
+// The regular price is LIST_PRICE_INR. PRICE_INR is the offer price, charged until OFFER_ENDS; after that
+// the site switches to the regular price by itself. Set OFFER_ENDS to a past date to end the offer now.
+const OFFER_PRICE_INR = Number(env('PRICE_INR', 99));
+const LIST_PRICE_INR = Number(env('LIST_PRICE_INR', 499));
+const OFFER_ENDS = Date.parse(env('OFFER_ENDS', '2027-01-07T23:59:59+05:30'));
+const offerOn = () => Date.now() <= OFFER_ENDS && OFFER_PRICE_INR < LIST_PRICE_INR;
+const price = () => offerOn() ? OFFER_PRICE_INR : LIST_PRICE_INR;
+// Pages and course words are written with the offer price. Once the offer is over, show the regular one.
+const OFFER_TEXT = new RegExp(`(₹|"price": ?")${OFFER_PRICE_INR}(?![0-9]|[,.][0-9])`, 'g');
+const reprice = s => offerOn() ? s : s.replace(OFFER_TEXT, (_, before) => before + LIST_PRICE_INR);
 const ACCESS_DAYS = Number(env('ACCESS_DAYS', 365));   // each payment gives this many days of Plus
 const RENEW_WINDOW_DAYS = 30;                            // renewing is allowed in the last 30 days
 const RZP_ID = env('RAZORPAY_KEY_ID'), RZP_SECRET = env('RAZORPAY_KEY_SECRET'), RZP_HOOK = env('RAZORPAY_WEBHOOK_SECRET');
@@ -212,19 +221,19 @@ const jsonIn = o => JSON.stringify(o).replace(/</g, '\\u003c');
 function serveCoursePage(req, res, kind, cid) {
   const c = loadCourse(cid), en = c.text.en, W = en.landing, I = courseInfo(cid), n = c.keys.length;
   let html = fs.readFileSync(path.join(TEMPLATE_DIR, kind + '.html'), 'utf8');
-  const url = SITE_URL + I.landing, desc = cut(`${W.lede} ${n} short lessons with a certificate. ₹${PRICE_INR} for 1 year.`, 300);
+  const url = SITE_URL + I.landing, desc = cut(`${W.lede} ${n} short lessons with a certificate. ₹${price()} for 1 year.`, 300);
   const LN = { en: 'English', ta: 'தமிழ்', hi: 'हिन्दी', zh: '中文', ms: 'Bahasa Melayu' };
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Course', name: I.full, description: W.lede, url, inLanguage: c.man.langs, provider: { '@type': 'Organization', name: ISSUER, url: 'https://www.aadhiraiinnovations.com' },
-      offers: { '@type': 'Offer', price: PRICE_INR, priceCurrency: 'INR', category: 'Paid', areaServed: { '@type': 'Country', name: 'India' }, availability: 'https://schema.org/InStock', url: url + '#pricing' },
+      offers: { '@type': 'Offer', price: price(), priceCurrency: 'INR', category: 'Paid', areaServed: { '@type': 'Country', name: 'India' }, availability: 'https://schema.org/InStock', url: url + '#pricing' },
       hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online', courseWorkload: `PT${c.hours}H` } },
     { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Courses', item: SITE_URL + '/' }, { '@type': 'ListItem', position: 2, name: I.full, item: url }] },
     { '@type': 'FAQPage', mainEntity: W.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] };
-  const vars = { title: en.title, full: I.full, desc, url, site: SITE_URL, landing: I.landing, learn: I.url, clip: c.man.heroClip, price: PRICE_INR, lessons: n, langNames: c.man.langs.map(l => LN[l]).join(', '),
+  const vars = { title: en.title, full: I.full, desc, url, site: SITE_URL, landing: I.landing, learn: I.url, clip: c.man.heroClip, price: price(), lessons: n, langNames: c.man.langs.map(l => LN[l]).join(', '),
     h1: W.h1, lede: W.lede, nLang: c.man.langs.length };
   html = html.replace(/\{\{(\w+)\}\}/g, (_, k) => esc(vars[k] ?? '')).replace('/*BOOT*/', () => `window.GM={COURSE_ID:${jsonIn(cid)},COURSE_LANGS:${jsonIn(c.man.langs)},COURSE_URL:${jsonIn(I.url)}};`).replace('/*LD*/{}', () => jsonIn(ld));
   // The page draws itself with JavaScript. Search and AI crawlers that do not run it get the same words here.
-  const plain = `<noscript><article><h1>${esc(W.h1)}</h1><p>${esc(W.lede)}</p><p>${esc(`${n} short lessons. Languages: ${vars.langNames}. ₹${PRICE_INR} for 1 year, two lessons free. Online, for learners across India.`)}</p><h2>Lessons</h2><ol>${en.lessons.map(x => `<li>${esc(x.title)}. ${esc(x.line)}</li>`).join('')}</ol><h2>Questions</h2>${W.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/">All courses</a></p></article></noscript>`;
+  const plain = `<noscript><article><h1>${esc(W.h1)}</h1><p>${esc(W.lede)}</p><p>${esc(`${n} short lessons. Languages: ${vars.langNames}. ₹${price()} for 1 year, two lessons free. Online, for learners across India.`)}</p><h2>Lessons</h2><ol>${en.lessons.map(x => `<li>${esc(x.title)}. ${esc(x.line)}</li>`).join('')}</ol><h2>Questions</h2>${W.faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}<p><a href="/">All courses</a></p></article></noscript>`;
   html = html.replace('</head>', () => '<meta name="geo.region" content="IN-TN">\n</head>').replace('</body>', () => plain + '\n</body>');
   sendText(req, res, 200, 'text/html; charset=utf-8', html, { 'Cache-Control': 'no-cache' });
 }
@@ -287,6 +296,11 @@ const devOk = req => DEV_UNLOCK && isLocalIp(req.socket.remoteAddress || '');
 const ipOf = req => TRUST_PROXY && req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',').pop().trim() : (req.socket.remoteAddress || '');
 // Send text with gzip when the browser accepts it (much faster on phones).
 function sendText(req, res, status, type, body, headers = {}) {
+  if (/^text\/(html|javascript|plain)/.test(type)) {
+    body = reprice(String(body));
+    // The offer strip and the struck-out regular price, on every page that sells or teaches a course.
+    if (offerOn() && type.startsWith('text/html') && body.includes('/js/access.js')) body = body.replace('</body>', () => '<script src="/js/offer.js?v=1"></script>\n</body>');
+  }
   const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '') && body.length > 1024;
   const out = gz ? zlib.gzipSync(body) : Buffer.from(body);
   res.writeHead(status, { 'Content-Type': type, 'Content-Length': out.length, ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}), ...SEC_HEADERS, ...headers });
@@ -421,7 +435,7 @@ const me = (u, cid = 'ai') => {
   if (!u) return { email: null, plan: 'trial' };
   const p = planOf(u, cid), a = acc(u, cid), f = db.feedback[fbKey(u.email, cid)];
   return { email: u.email, plan: isPaid(p) ? 'plus' : 'trial', paidAt: p.paidAt || null, expiresAt: p.expiresAt || null, daysLeft: isPaid(p) ? daysLeft(p) : 0,
-    expired: !isPaid(p) && !!p.expiresAt, canRenew: canRenew(p), price: PRICE_INR, accessDays: ACCESS_DAYS, progress: a.progress, project: a.project || null, cert: publicCert(certOf(u.email, cid)),
+    expired: !isPaid(p) && !!p.expiresAt, canRenew: canRenew(p), price: price(), accessDays: ACCESS_DAYS, progress: a.progress, project: a.project || null, cert: publicCert(certOf(u.email, cid)),
     feedback: f ? { rating: f.rating, easy: f.easy, recommend: f.recommend, best: f.best, improve: f.improve, publicOk: f.publicOk } : null };
 };
 
@@ -527,23 +541,23 @@ function grantPlus(email, info, cid = 'ai') {
   if (info.paymentId && u.payments.some(x => x.paymentId === info.paymentId)) return u;   // checkout and webhook both report the same payment
   const now = new Date().toISOString(), renewal = !!u.expiresAt;
   const from = isPaid(u) ? u.expiresAt : now;
-  const amount = ['checkout', 'webhook'].includes(info.via) ? PRICE_INR : 0;
+  const amount = ['checkout', 'webhook'].includes(info.via) ? info.amount ?? price() : 0;   // what was really paid
   Object.assign(u, { plan: 'plus', paidAt: now, expiresAt: info.months ? addMonths(from, info.months) : addDays(from, ACCESS_DAYS), payment: info, reminded: {} });
   u.payments.push({ at: now, amount, paymentId: info.paymentId || '', orderId: info.orderId || '', via: info.via, until: u.expiresAt, note: info.note || '', ...(info.months ? { months: info.months } : {}) });
   if (amount) { stat('payments'); stat('revenue', amount); } save();
   const until = new Date(u.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   if (mailReady() && amount) sendMail({ to: email, subject: renewal ? `Plus renewed until ${until}` : 'Welcome to Plus: your full course is open',
-    text: `Payment received (₹${PRICE_INR}) for ${soldAs(cid)}. Plus is open until ${until}. Sign in with this email at ${link}. Payment ID: ${info.paymentId || '-'}`,
-    html: mailShell(renewal ? 'Your Plus access is renewed' : 'Your full course is open', `<p>Thank you. We received your payment of <b>₹${PRICE_INR}</b> for <b>${esc(soldAs(cid))}</b>.</p><p>Every lesson, AI practice, ready prompt and your certificate are open until <b>${until}</b>. Sign in with this email address:</p><p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Open the course</a></p><p style="color:#667;font-size:13px">Payment ID: ${esc(info.paymentId || '-')}<br>Order ID: ${esc(info.orderId || '-')}</p>`, I.full) }).catch(e => console.error('Receipt email failed:', e.message));
+    text: `Payment received (₹${amount}) for ${soldAs(cid)}. Plus is open until ${until}. Sign in with this email at ${link}. Payment ID: ${info.paymentId || '-'}`,
+    html: mailShell(renewal ? 'Your Plus access is renewed' : 'Your full course is open', `<p>Thank you. We received your payment of <b>₹${amount}</b> for <b>${esc(soldAs(cid))}</b>.</p><p>Every lesson, AI practice, ready prompt and your certificate are open until <b>${until}</b>. Sign in with this email address:</p><p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Open the course</a></p><p style="color:#667;font-size:13px">Payment ID: ${esc(info.paymentId || '-')}<br>Order ID: ${esc(info.orderId || '-')}</p>`, I.full) }).catch(e => console.error('Receipt email failed:', e.message));
   return u;
 }
 async function handleCheckout(req, res, u) {
   if (!u) return send(res, 401, { error: 'Sign in first.', needLogin: true });
   const cid = cidOf(req), I = courseInfo(cid);
   if (!canRenew(planOf(u, cid))) return send(res, 200, { status: 'paid' });
-  if (!rzpReady() || devOk(req)) return send(res, 200, { status: 'not_configured', devUnlock: devOk(req), amount: PRICE_INR });
+  if (!rzpReady() || devOk(req)) return send(res, 200, { status: 'not_configured', devUnlock: devOk(req), amount: price() });
   try {
-    const o = await rzp('POST', '/orders', { amount: PRICE_INR * 100, currency: 'INR', receipt: 'gm_' + crypto.randomBytes(6).toString('hex'), notes: { email: u.email, product: 'plus', course: cid } });
+    const o = await rzp('POST', '/orders', { amount: price() * 100, currency: 'INR', receipt: 'gm_' + crypto.randomBytes(6).toString('hex'), notes: { email: u.email, product: 'plus', course: cid } });
     db.orders[o.id] = { email: u.email, course: cid, amount: o.amount, status: 'created', at: new Date().toISOString() }; save();
     return send(res, 200, { status: 'created', orderId: o.id, keyId: RZP_ID, amount: o.amount, currency: o.currency, email: u.email, name: ISSUER, description: `${soldAs(cid)} · Plus (${ACCESS_DAYS === 365 ? '1 year' : ACCESS_DAYS + ' days'})` });
   } catch (e) { console.error('Order failed:', e.message); return send(res, 502, { error: 'Payment could not start. Please try again in a minute.' }); }
@@ -561,7 +575,7 @@ async function handleCheckoutVerify(req, res, u) {
   } catch (e) { console.error('Payment check failed:', e.message); }
   order.status = 'paid'; order.paymentId = pid; save();
   const cid = courseIds.includes(order.course) ? order.course : 'ai';
-  grantPlus(u.email, { orderId: oid, paymentId: pid, via: 'checkout' }, cid);
+  grantPlus(u.email, { orderId: oid, paymentId: pid, via: 'checkout', amount: order.amount / 100 }, cid);
   return send(res, 200, me(db.users[u.email], cid));
 }
 async function handleWebhook(req, res) {
@@ -573,7 +587,7 @@ async function handleWebhook(req, res) {
     if ((ev.event === 'payment.captured' || ev.event === 'order.paid') && pay) {
       const order = db.orders[pay.order_id];
       const email = order?.email || pay.notes?.email;
-      if (email && (!order || pay.amount === order.amount)) { if (order) { order.status = 'paid'; order.paymentId = pay.id; } const c = order?.course || pay.notes?.course; grantPlus(email, { orderId: pay.order_id, paymentId: pay.id, via: 'webhook' }, courseIds.includes(c) ? c : 'ai'); }
+      if (email && (!order || pay.amount === order.amount)) { if (order) { order.status = 'paid'; order.paymentId = pay.id; } const c = order?.course || pay.notes?.course; grantPlus(email, { orderId: pay.order_id, paymentId: pay.id, via: 'webhook', amount: pay.amount / 100 }, courseIds.includes(c) ? c : 'ai'); }
     }
   } catch (e) { console.error('Webhook error:', e.message); }
   return send(res, 200, { ok: true });
@@ -735,11 +749,11 @@ async function handleFeedback(req, res, u) {
 const fmtDate = iso => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 function renewalMail(email, u, kind, cid) {
   const I = courseInfo(cid), until = fmtDate(u.expiresAt), link = `${SITE_URL}${I.url}#renew`;
-  const btn = `<p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Renew for ₹${PRICE_INR}</a></p>`;
+  const btn = `<p><a href="${link}" style="background:#1E5753;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none">Renew for ₹${price()}</a></p>`;
   const m = {
-    d30: { s: `Your Plus access ends on ${until}`, h: 'One month of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>.</p><p>Renew now for <b>₹${PRICE_INR}</b> and get one more year, added on top of the days you still have.</p>${btn}` },
-    d7: { s: `7 days left: Plus ends on ${until}`, h: 'One week of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>. Renew for <b>₹${PRICE_INR}</b> to keep every lesson, AI practice and the ready prompts. The extra year is added on top of the days you still have.</p>${btn}` },
-    end: { s: 'Your Plus access has ended', h: 'Your Plus access has ended', b: `<p>Your Plus access to ${esc(soldAs(cid))} ended on <b>${until}</b>. Your progress and certificate are safe.</p><p>Renew for <b>₹${PRICE_INR}</b> to open every lesson again for one more year.</p>${btn}` },
+    d30: { s: `Your Plus access ends on ${until}`, h: 'One month of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>.</p><p>Renew now for <b>₹${price()}</b> and get one more year, added on top of the days you still have.</p>${btn}` },
+    d7: { s: `7 days left: Plus ends on ${until}`, h: 'One week of Plus left', b: `<p>Your Plus access to ${esc(soldAs(cid))} ends on <b>${until}</b>. Renew for <b>₹${price()}</b> to keep every lesson, AI practice and the ready prompts. The extra year is added on top of the days you still have.</p>${btn}` },
+    end: { s: 'Your Plus access has ended', h: 'Your Plus access has ended', b: `<p>Your Plus access to ${esc(soldAs(cid))} ended on <b>${until}</b>. Your progress and certificate are safe.</p><p>Renew for <b>₹${price()}</b> to open every lesson again for one more year.</p>${btn}` },
   }[kind];
   return sendMail({ to: email, subject: m.s, text: `${m.h}. Renew at ${link}`, html: mailShell(m.h, m.b + '<p style="color:#667;font-size:13px">வணக்கம். உங்கள் Plus அணுகலைப் புதுப்பிக்க மேலே உள்ள பொத்தானைத் தட்டுங்கள்.</p>', I.full) });
 }
@@ -767,7 +781,7 @@ async function handleAdmin(req, res, pathname) {
     const orders = Object.entries(db.orders).map(([id, o]) => ({ id, ...o }));
     const now = Date.now(), within = (iso, d) => iso && now - Date.parse(iso) <= d * DAY;
     const recs = planRecords();
-    const pays = recs.flatMap(({ u: who, cid, a: u }) => (u.payments || [{ at: u.paidAt, amount: u.payment?.via === 'checkout' || u.payment?.via === 'webhook' ? PRICE_INR : 0, paymentId: u.payment?.paymentId || '', via: u.payment?.via, until: u.expiresAt }]).filter(x => x.at).map(x => ({ email: who.email, course: cid, ...x })));
+    const pays = recs.flatMap(({ u: who, cid, a: u }) => (u.payments || [{ at: u.paidAt, amount: u.payment?.via === 'checkout' || u.payment?.via === 'webhook' ? OFFER_PRICE_INR : 0, paymentId: u.payment?.paymentId || '', via: u.payment?.via, until: u.expiresAt }]).filter(x => x.at).map(x => ({ email: who.email, course: cid, ...x })));
     const active = recs.filter(x => isPaid(x.a)), everPaid = users.filter(u => recs.some(x => x.u === u && (x.a.plan === 'plus' || (x.a.payments || []).length)));
     const fb = Object.values(db.feedback);
     const days = [];
@@ -795,7 +809,7 @@ async function handleAdmin(req, res, pathname) {
         { step: 'Signed up', n: users.length }, { step: 'Started lesson 1', n: started },
         { step: 'Paid', n: everPaid.length }, { step: 'Finished (certificate)', n: Object.keys(db.certs).length }, { step: 'Gave feedback', n: fb.length },
       ],
-      days, price: PRICE_INR, accessDays: ACCESS_DAYS,
+      days, price: price(), accessDays: ACCESS_DAYS,
       feedback: fb.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 100),
       expiring: active.filter(x => daysLeft(x.a) <= RENEW_WINDOW_DAYS).sort((x, y) => x.a.expiresAt.localeCompare(y.a.expiresAt)).slice(0, 50).map(x => ({ email: x.u.email, course: x.cid, expiresAt: x.a.expiresAt, daysLeft: daysLeft(x.a) })),
       courses: ['ai', ...courseIds].map(c => ({ id: c, title: courseInfo(c).title, plus: active.filter(x => x.cid === c).length, certificates: Object.values(db.certs).filter(x => (x.course || 'ai') === c).length })),
@@ -932,7 +946,7 @@ function handle(req, res) {
   const q = new URL(req.url, 'http://x').searchParams;
   if (pathname === '/api/me') return send(res, 200, me(u, cidOf(req)));
   if (pathname === '/api/courses') return send(res, 200, { courses: catalogue(u, String(q.get('l') || 'en')) });
-  if (pathname === '/api/config') return send(res, 200, { model: GEMINI_MODEL, live: !!GEMINI_API_KEY, devUnlock: devOk(req), payments: rzpReady() && !devOk(req), price: PRICE_INR, accessDays: ACCESS_DAYS, email: mailReady(), signatory: SIGNATORY.name ? SIGNATORY : null });
+  if (pathname === '/api/config') return send(res, 200, { model: GEMINI_MODEL, live: !!GEMINI_API_KEY, devUnlock: devOk(req), payments: rzpReady() && !devOk(req), price: price(), listPrice: LIST_PRICE_INR, offerEnds: offerOn() ? new Date(OFFER_ENDS).toISOString() : null, accessDays: ACCESS_DAYS, email: mailReady(), signatory: SIGNATORY.name ? SIGNATORY : null });
   const cm = pathname.match(/^\/api\/certificate\/([A-Z]{2}-[0-9A-F]{10})$/);
   if (cm) return db.certs[cm[1]] ? send(res, 200, publicCert(db.certs[cm[1]])) : send(res, 404, { error: 'No certificate has this ID.' });
   const vmatch = pathname.match(/^\/verify\/([\w-]{1,20})$/);
