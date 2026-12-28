@@ -14,7 +14,7 @@
   }[lang] || ['Christmas and New Year offer', `Limited time: ends ${date}`];
   const was = `<s>₹${cfg.listPrice}</s>`;
   const css = document.createElement('style');
-  css.textContent = '.offer-strip{margin:0;padding:.55rem 1rem;text-align:center;background:#8E2F2A;color:#fff;font:600 .95rem/1.5 var(--body,sans-serif)}'
+  css.textContent = '.offer-strip{margin:0;max-width:none;padding:.55rem 1rem;text-align:center;background:#8E2F2A;color:#fff;font:600 .95rem/1.5 var(--body,sans-serif)}'
     + '.offer-strip s{opacity:.75;margin-right:.35rem}.offer-strip b{font-size:1.15em;color:#FFE3A3}.offer-strip span{display:inline-block;margin:0 .4rem}'
     + '.price s{font-size:.45em;opacity:.65;margin-right:.35em}';
   document.head.appendChild(css);

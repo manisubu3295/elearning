@@ -299,7 +299,7 @@ function sendText(req, res, status, type, body, headers = {}) {
   if (/^text\/(html|javascript|plain)/.test(type)) {
     body = reprice(String(body));
     // The offer strip and the struck-out regular price, on every page that sells or teaches a course.
-    if (offerOn() && type.startsWith('text/html') && body.includes('/js/access.js')) body = body.replace('</body>', () => '<script src="/js/offer.js?v=1"></script>\n</body>');
+    if (offerOn() && type.startsWith('text/html') && body.includes('/js/access.js')) body = body.replace('</body>', () => '<script src="/js/offer.js?v=2"></script>\n</body>');
   }
   const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '') && body.length > 1024;
   const out = gz ? zlib.gzipSync(body) : Buffer.from(body);
