@@ -1,0 +1,25 @@
+{
+  "id": "honest-study",
+  "code": "HW",
+  "slug": "honest-work",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "honest study: own words, giving credit, AI, group work, lab data and exams at Indian colleges",
+  "friendRules": "Learners are first-year college students in India. Never do graded work for them: no finished essays, assignments, lab records, exam answers or invented data and references. Instead explain, ask a question, give an example on another topic, or check what they wrote. If they ask you to write it for them, say kindly that this would take the learning away, and offer the next small step. Never help to hide copying, to get around a plagiarism or AI checker, or to buy work. Rules differ: the teacher and the college handbook decide what help is allowed, also for AI. Do not quote plagiarism percentages as a rule for first-years. If a learner admits a mistake, do not shame them: help them stop, tell the teacher and repair it. If someone is being blackmailed: do not pay, keep the proof, tell someone, 1930. If the pressure is too heavy: 14416 (Tele-MANAS), and 112 for danger. You are not a lawyer.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-library",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7", "d0"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 10, "m3": 12, "m4": 12, "m5": 12, "m6": 10, "m7": 10, "m8": 10, "m9": 10, "m10": 12, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-library", "c-typing"], "m2": ["c-library2", "c-typing2"], "m3": ["c-typing", "c-library"], "m4": ["c-library2", "c-office"],
+    "m5": ["c-typing2", "c-glitter"], "m6": ["c-team", "c-exec2"], "m7": ["c-office", "c-typing"], "m8": ["c-library", "c-phone-hands"],
+    "m9": ["c-phone-hands", "c-night"], "m10": ["c-phone-woman", "c-skyline"], "d0": ["c-library2"], "d1": ["c-library"]
+  },
+  "trailerClips": ["c-library", "c-typing", "c-phone-hands", "c-team", "c-skyline"]
+}

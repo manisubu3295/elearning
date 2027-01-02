@@ -21,7 +21,7 @@ for (const cid of ids.length ? ids : all) {
   all.filter(o => o !== cid).forEach(o => { const m = JSON.parse(read(at('content/courses', o, 'course.json'))); ok(m.code !== man.code && m.slug !== man.slug, `code and slug must differ from ${o}`); });
   ok(['own', 'shared'].includes(man.access), 'access: "own" (its own ₹99) or "shared" (comes with the course in "with", or with the AI course)');
   if (man.with) ok(man.access === 'shared' && all.includes(man.with) && JSON.parse(read(at('content/courses', man.with, 'course.json'))).access === 'own', 'with: a course that has its own ₹99, and access must be "shared"');
-  ok(['ai', 'devops', 'college'].includes(man.category || 'ai'), 'category: ai, devops or college (the headings on the home page)');
+  ok(['ai', 'devops', 'java', 'business', 'college'].includes(man.category || 'ai'), 'category: ai, devops, java, business or college (the headings on the home page)');
   ok(man.langs[0] === 'en' && man.langs.includes('ta'), 'langs: English first, and Tamil');
   ok(read(at('public/sitemap.xml')).includes(`/${man.slug}<`), `public/sitemap.xml must list /${man.slug}`);
   const T = Object.fromEntries(man.langs.map(l => [l, require(dir(l + '.js'))])), en = T.en, items = man.path.flatMap(s => s.items);
@@ -38,7 +38,7 @@ for (const cid of ids.length ? ids : all) {
     ok(x.points?.length >= 3 && x.points.every(p => p.length === 3 && p.every(Boolean)), t + 'points: [heading, how, example]');
     ok(x.story?.length === 3 && x.idea && x.more?.length && x.case?.body, t + 'story, idea, more, case'); ok(PLAYS.includes(x.play?.k), t + 'play kind: ' + PLAYS.join(', ')); ok(LABS.includes(x.lab?.k) && x.lab.system, t + 'lab kind (ask, role) with a system prompt');
     ok(x.kit?.length && x.project?.fields?.length, t + 'ready prompts and notebook page');
-    const q = bank['m' + x.id] || []; ok(q.length >= 8, t + '8 or more quiz questions'); ok(new Set(q.map(y => y.id)).size === q.length, t + 'quiz ids are unique');
+    const q = bank['m' + x.id] || []; ok(q.length >= 8, t + '8 or more quiz questions'); if (man.quiz) ok(man.quiz.need <= man.quiz.size && q.length >= man.quiz.size + 5, t + 'quiz: need up to size, and at least size + 5 questions'); ok(new Set(q.map(y => y.id)).size === q.length, t + 'quiz ids are unique');
     q.forEach(y => { ok(y.a >= 0 && y.a < 3, `${t}${y.id} answer number`); man.langs.forEach(l => ok(y[l]?.q && y[l].opts?.length === 3 && new Set(y[l].opts).size === 3 && y[l].why, `${t}${y.id} in ${l}: question, 3 different answers, why`)); });
   }
   [...en.lessons.flatMap(x => x.kit), ...en.packs.flatMap(p => p[1])].forEach(p => ok(p.length === 4 && p.every(Boolean) && /^(a|an|the|my) /i.test(p[1]), `ready prompt "${p[0]}": [title, role, task, limits]`));

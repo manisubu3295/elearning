@@ -1,0 +1,121 @@
+{
+  "id": "java-latest",
+  "code": "JL",
+  "slug": "java-latest-features",
+  "category": "java",
+  "access": "shared",
+  "with": "java-basics",
+  "topic": "new features in Java from version 9 to 27 and what is coming next, with interview preparation",
+  "friendRules": "Learners are beginners preparing for Java interviews. Use very simple words and short code, at most 12 lines. Say which Java version a feature needs if it is newer than 17. Let them guess before you give an answer. If you are not sure, say so. Never promise a job or that any interview will be passed. Never help someone cheat in a live interview or an exam; help them practise beforehand. Never ask for passwords or company code, and tell them not to paste any.",
+  "langs": [
+    "en",
+    "ta"
+  ],
+  "quiz": {
+    "size": 10,
+    "need": 9
+  },
+  "free": [
+    "m1",
+    "m5"
+  ],
+  "heroClip": "c-skyline",
+  "path": [
+    {
+      "stage": 1,
+      "items": [
+        "m1",
+        "m2",
+        "m3",
+        "d0",
+        "m4"
+      ]
+    },
+    {
+      "stage": 2,
+      "items": [
+        "m5",
+        "m6",
+        "m7"
+      ]
+    },
+    {
+      "stage": 3,
+      "items": [
+        "m8",
+        "m9",
+        "m10",
+        "d1"
+      ]
+    }
+  ],
+  "minutes": {
+    "m1": 14,
+    "m2": 14,
+    "m3": 14,
+    "m4": 14,
+    "m5": 14,
+    "m6": 14,
+    "m7": 14,
+    "m8": 14,
+    "m9": 14,
+    "m10": 14,
+    "d0": 10,
+    "d1": 10
+  },
+  "clips": {
+    "m1": [
+      "c-night",
+      "c-typing"
+    ],
+    "m2": [
+      "c-exec",
+      "c-typing2"
+    ],
+    "m3": [
+      "c-exec2",
+      "c-library"
+    ],
+    "m4": [
+      "c-typing",
+      "c-library2"
+    ],
+    "m5": [
+      "c-typing2",
+      "c-office"
+    ],
+    "m6": [
+      "c-library",
+      "c-team"
+    ],
+    "m7": [
+      "c-library2",
+      "c-tower"
+    ],
+    "m8": [
+      "c-office",
+      "c-skyline"
+    ],
+    "m9": [
+      "c-team",
+      "c-night"
+    ],
+    "m10": [
+      "c-tower",
+      "c-exec"
+    ],
+    "d0": [
+      "c-typing2"
+    ],
+    "d1": [
+      "c-library"
+    ]
+  },
+  "trailerClips": [
+    "c-typing",
+    "c-library",
+    "c-typing2",
+    "c-night",
+    "c-team"
+  ]
+}

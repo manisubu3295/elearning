@@ -1,0 +1,99 @@
+{
+ "1": [
+  "You wrote a small web page. It opens on your laptop and you are proud. Then a friend in another town asks, can I see it? What has to happen now?",
+  "On your laptop, only you can see your page.",
+  "For others to see it, it must live on a computer that is always on.",
+  "That computer needs your files, the right tools, and one start command.",
+  "Doing this by hand is fine once. By the tenth time, you will miss a step.",
+  "DevOps tools do it the same way every time. That is what you will learn here.",
+  "Four tools, one road: Linux, Git, Docker, pipeline. We take them one at a time."
+ ],
+ "2": [
+  "Most servers in the world run Linux. When you meet one, there may be no icons at all. Only a blinking line, waiting for you. Do not worry. It is only a conversation.",
+  "A server often has no screen. You type to it from your own computer.",
+  "First question: where am I? Type pwd.",
+  "Second question: what is here? Type ls.",
+  "Now walk into a folder. Type cd and its name.",
+  "Three words, and you can already walk around any server.",
+  "Where am I? What is here? Go there. With three small words, you are not lost."
+ ],
+ "3": [
+  "On your laptop, a deleted file goes to a bin. On a Linux server there is usually no bin. So today we learn to make things, and to be careful with one short word: rm.",
+  "mkdir makes a folder. cp copies. mv moves or renames.",
+  "rm removes. And there is no bin to look in afterwards.",
+  "Every file has an owner, and three permissions: read, write, run.",
+  "They are given to three groups of people.",
+  "sudo means: do it as the boss of the machine. Use it rarely.",
+  "Look with ls before you remove with rm. It costs three seconds."
+ ],
+ "4": [
+  "final.doc. final2.doc. final_really.doc. We have all done it. Git is a better way. It keeps one folder, and remembers every step inside it.",
+  "Without Git: many copies, and nobody knows which one is right.",
+  "With Git: one folder, and a diary of every step.",
+  "First choose what goes into the next entry: git add.",
+  "Then write the entry with a reason: git commit.",
+  "And send the diary to a safe place: git push.",
+  "Choose, write, send. Add, commit, push. Your fingers will know it in a week."
+ ],
+ "5": [
+  "Five people are writing in the same diary at the same time. How do they not spoil each other's pages? Git has a lovely answer. Everybody gets a side road.",
+  "The main road is the version that works. Keep it clean.",
+  "Want to try something? Make a side road. It is called a branch.",
+  "On your side road you can make mistakes. Nobody else is disturbed.",
+  "When it is ready, you ask: may I join? That question is a pull request.",
+  "Somebody looks, you improve it, and it joins the main road.",
+  "Try, ask, join. A second pair of eyes is not an insult. It is a gift."
+ ],
+ "6": [
+  "You are tired. It is late. You push one last change and close the laptop. Did you run the tests? No. But somebody did, a few seconds later, without being asked.",
+  "You push your change.",
+  "A fresh, empty computer wakes up somewhere and takes your code.",
+  "It installs what is needed, builds the app and runs the tests.",
+  "Green tick: all well. Red cross: look here, please.",
+  "It does this every time, for everybody, without getting bored.",
+  "CI is a friend who tries your work on a clean computer, each time, and tells you the truth."
+ ],
+ "7": [
+  "It works on my computer. We heard that before. Docker has a simple reply: then let us send your computer. Not the whole machine. Only a small box with what the app needs.",
+  "An app needs more than its code. It needs tools, and the right versions.",
+  "Docker packs all of it into one box.",
+  "The recipe is a text file. Its name is Dockerfile.",
+  "Build the recipe, and you get an image. Run the image, and you get a container.",
+  "The same box runs on your laptop, in the lab and on the server.",
+  "Recipe, box, lunch. Dockerfile, image, container. If you remember the lunch, you remember Docker."
+ ],
+ "8": [
+  "You know Git. You know tests. You know the box. Today we join them. You will write one small text file, and after that, a push is enough.",
+  "A pipeline is a text file in your project. It says what to do after a push.",
+  "First it says when to start.",
+  "Then it lists the jobs, one after the other.",
+  "If one job fails, the next one does not start.",
+  "Secrets are never in the file. The pipeline gets them from a safe.",
+  "You write it once. It works for each push, for everybody in the team."
+ ],
+ "9": [
+  "Your app is ready. Your finger is above the button. Before you press it, one question. If this goes wrong, what will you do in the first five minutes?",
+  "There are usually three places: your laptop, a rehearsal copy, and the real one.",
+  "Give each version a number. Then everybody knows what is running.",
+  "Keep the old one ready beside the new one.",
+  "Look for ten minutes. Do people get in? Are there errors?",
+  "Something wrong? Go back first. Think later.",
+  "A way back is not a sign of fear. It is the reason you can move forward so often."
+ ],
+ "10": [
+  "A visitor says, it did not work. When? I don't know. What did you see? Something red. You cannot look over the visitor's shoulder. But your app keeps a diary.",
+  "An app writes a line for each thing it does. This is the log.",
+  "To see the last lines, type tail.",
+  "To find only the errors, type grep.",
+  "You cannot read all day. So let an alert call you when a number is wrong.",
+  "Then: look at the time, look at the last change, and follow the trail.",
+  "Read the first error. Ask what changed. Those two habits solve most problems."
+ ],
+ "trailer": [
+  "It works on your laptop. But can your friend open it?",
+  "Linux to talk to a server. Git to remember each change. Docker to pack your app.",
+  "And a pipeline that tests and sends it by itself.",
+  "Each command is explained slowly, with a lunch box, a diary and a side road.",
+  "DevOps First Steps. Take your project from laptop to live."
+ ]
+}

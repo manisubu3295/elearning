@@ -1,0 +1,26 @@
+{
+  "id": "java-basics",
+  "code": "JF",
+  "slug": "java-fundamentals",
+  "category": "java",
+  "access": "own",
+  "bundle": "Java: all four courses",
+  "topic": "core Java for beginners: how Java runs, types, strings, OOP and exceptions, with interview preparation",
+  "friendRules": "Learners are beginners preparing for Java interviews. Use very simple words and short code, at most 12 lines. Say which Java version a feature needs if it is newer than 17. Let them guess before you give an answer. If you are not sure, say so. Never promise a job or that any interview will be passed. Never help someone cheat in a live interview or an exam; help them practise beforehand. Never ask for passwords or company code, and tell them not to paste any.",
+  "langs": ["en", "ta"],
+  "quiz": { "size": 10, "need": 9 },
+  "free": ["m1", "m5"],
+  "heroClip": "c-typing",
+  "path": [
+    { "stage": 1, "items": ["m1", "d0", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 12, "m2": 14, "m3": 12, "m4": 14, "m5": 14, "m6": 12, "m7": 14, "m8": 14, "m9": 15, "m10": 14, "d0": 10, "d1": 10 },
+  "clips": {
+    "m1": ["c-typing", "c-skyline"], "m2": ["c-typing2", "c-office"], "m3": ["c-library", "c-typing"], "m4": ["c-library2", "c-typing2"],
+    "m5": ["c-typing", "c-night"], "m6": ["c-typing2", "c-library"], "m7": ["c-tower", "c-team"], "m8": ["c-office", "c-exec"],
+    "m9": ["c-team", "c-typing"], "m10": ["c-night", "c-exec2"], "d0": ["c-typing2"], "d1": ["c-library"]
+  },
+  "trailerClips": ["c-typing", "c-library", "c-typing2", "c-night", "c-team"]
+}

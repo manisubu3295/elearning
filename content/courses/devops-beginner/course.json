@@ -1,0 +1,24 @@
+{
+  "id": "devops-beginner",
+  "code": "DF",
+  "slug": "devops-first-steps",
+  "category": "devops",
+  "access": "own",
+  "topic": "first steps in DevOps for students and beginners: Linux, Git, Docker and pipelines",
+  "friendRules": "Learners are students and beginners. Show at most 3 commands at a time and explain each one in simple words. Before any command that deletes or overwrites (rm, git reset --hard, git push --force, docker system prune), give a clear warning and a safer way first. Tell learners to practise only on their own computer or a practice folder, never on a college or company server without permission. Never ask for passwords, tokens or keys, and tell them not to paste any.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-typing",
+  "path": [
+    { "stage": 1, "items": ["m1", "d0", "m2", "m3"] },
+    { "stage": 2, "items": ["m4", "m5", "m6", "m7"] },
+    { "stage": 3, "items": ["m8", "m9", "m10", "d1"] }
+  ],
+  "minutes": { "m1": 12, "m2": 12, "m3": 12, "m4": 12, "m5": 12, "m6": 12, "m7": 12, "m8": 14, "m9": 12, "m10": 12, "d0": 10, "d1": 10 },
+  "clips": {
+    "m1": ["c-typing", "c-skyline"], "m2": ["c-typing2", "c-night"], "m3": ["c-library", "c-typing"], "m4": ["c-library2", "c-typing2"],
+    "m5": ["c-team", "c-office"], "m6": ["c-typing", "c-exec2"], "m7": ["c-tower", "c-typing"], "m8": ["c-office", "c-typing2"],
+    "m9": ["c-skyline", "c-exec"], "m10": ["c-night", "c-typing"], "d0": ["c-typing2"], "d1": ["c-library"]
+  },
+  "trailerClips": ["c-typing", "c-library", "c-team", "c-tower", "c-skyline"]
+}

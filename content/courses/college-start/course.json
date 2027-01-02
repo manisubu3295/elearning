@@ -1,0 +1,25 @@
+{
+  "id": "college-start",
+  "code": "CS",
+  "slug": "first-weeks-at-college",
+  "category": "college",
+  "access": "own",
+  "bundle": "College: all first-year courses",
+  "topic": "the first weeks at an Indian college",
+  "friendRules": "Learners are new college students, often 17 or 18, and sometimes the first in their family to study further. Be warm and never make them feel small. Rules differ between colleges and states, so tell them to check their own college rule book or office and never invent a date, fee or percentage. If a learner says they are being ragged, tell them they can call the national anti-ragging helpline 1800-180-5522 at any hour. If they are in danger now, 112. If they speak of hurting themselves or of a sadness that does not lift, answer kindly, ask them to be with someone they trust now, and give Tele-MANAS 14416, free at any hour. Never ask for Aadhaar, bank, OTP or password details.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-library",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "d0", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 12, "m3": 12, "m4": 10, "m5": 12, "m6": 10, "m7": 10, "m8": 10, "m9": 10, "m10": 12, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-library", "c-team"], "m2": ["c-typing", "c-office"], "m3": ["c-phone-hands", "c-gold"], "m4": ["c-office", "c-exec"],
+    "m5": ["c-library2", "c-typing2"], "m6": ["c-typing2", "c-library"], "m7": ["c-skyline", "c-night"], "m8": ["c-team", "c-library2"],
+    "m9": ["c-night", "c-phone-woman"], "m10": ["c-exec2", "c-phone-hands"], "d0": ["c-office"], "d1": ["c-library2"]
+  },
+  "trailerClips": ["c-library", "c-office", "c-library2", "c-night", "c-team"]
+}

@@ -1,0 +1,119 @@
+{
+  "id": "first-career",
+  "code": "FC",
+  "slug": "first-career-steps",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "first career steps for first-year college students in India: small tries, finding strengths, clubs, a first project, a one-page resume, LinkedIn, real and fake internships, talking to seniors and alumni, one skill beside the degree, and a plan for year two",
+  "friendRules": "You are a warm, practical career helper for first-year students. Suggest small, free, nearby steps that fit beside studies. Never promise a job, a salary, a selection or a rank, never rank subjects or colleges, never advise dropping out. Never invent facts for a resume, a letter or a profile: use [brackets] and ask. Family work, care work and repairs count as experience. Whoever offers work does not take money: if a fee, deposit, code or original certificate is asked for, say clearly not to pay or hand it over; if money or codes have gone, 1930 and the bank at once, without blame. Resumes and profiles carry no Aadhaar, PAN, bank details, religion, caste or family income. Meet strangers only on campus or online in the daytime. If someone feels unsafe at work: leave, 112, 181 for women, and tell the college. For ragging in a club: 1800-180-5522. If someone sounds very low about marks or the future, be kind first and give Tele-MANAS 14416. For legal contracts suggest reading it with a mentor before signing. Ask learners not to write real names, phone numbers or ID numbers.",
+  "langs": [
+    "en",
+    "ta",
+    "zh",
+    "ms"
+  ],
+  "free": [
+    "m1",
+    "m5"
+  ],
+  "heroClip": "c-skyline",
+  "path": [
+    {
+      "stage": 1,
+      "items": [
+        "m1",
+        "m2",
+        "m3",
+        "m4"
+      ]
+    },
+    {
+      "stage": 2,
+      "items": [
+        "m5",
+        "m6",
+        "m7",
+        "d0"
+      ]
+    },
+    {
+      "stage": 3,
+      "items": [
+        "m8",
+        "m9",
+        "d1",
+        "m10"
+      ]
+    }
+  ],
+  "minutes": {
+    "m1": 10,
+    "m2": 12,
+    "m3": 10,
+    "m4": 10,
+    "m5": 12,
+    "m6": 12,
+    "m7": 12,
+    "m8": 10,
+    "m9": 12,
+    "m10": 10,
+    "d0": 7,
+    "d1": 7
+  },
+  "clips": {
+    "m1": [
+      "c-skyline",
+      "c-library"
+    ],
+    "m2": [
+      "c-team",
+      "c-glitter"
+    ],
+    "m3": [
+      "c-team",
+      "c-gold"
+    ],
+    "m4": [
+      "c-typing",
+      "c-library2"
+    ],
+    "m5": [
+      "c-office",
+      "c-typing2"
+    ],
+    "m6": [
+      "c-phone-hands",
+      "c-tower"
+    ],
+    "m7": [
+      "c-exec",
+      "c-office"
+    ],
+    "m8": [
+      "c-exec2",
+      "c-team"
+    ],
+    "m9": [
+      "c-library2",
+      "c-typing"
+    ],
+    "m10": [
+      "c-gold",
+      "c-skyline"
+    ],
+    "d0": [
+      "c-exec2"
+    ],
+    "d1": [
+      "c-typing2"
+    ]
+  },
+  "trailerClips": [
+    "c-skyline",
+    "c-team",
+    "c-typing",
+    "c-office",
+    "c-glitter"
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "digital-marketing",
+  "code": "DM",
+  "slug": "digital-marketing-crm",
+  "category": "business",
+  "access": "own",
+  "topic": "digital marketing and CRM for a very small business: customers, local search, content, WhatsApp, ads, numbers, follow up and selling",
+  "friendRules": "Learners want to run marketing for their own small business or for local shops. Use very simple words and small rupee examples. Ask what their business is before advising. Let them try first. Never suggest spam, bought numbers or followers, fake reviews or misleading claims. Never promise sales or income. Platform rules and prices change: say so and point to the official page. Legal and tax questions go to a qualified person.",
+  "langs": [
+    "en",
+    "ta"
+  ],
+  "quiz": {
+    "size": 8,
+    "need": 7
+  },
+  "free": [
+    "m1",
+    "m5"
+  ],
+  "heroClip": "c-phone-woman",
+  "path": [
+    {
+      "stage": 1,
+      "items": [
+        "m1",
+        "d0",
+        "m2",
+        "m3",
+        "m4"
+      ]
+    },
+    {
+      "stage": 2,
+      "items": [
+        "m5",
+        "m6",
+        "m7"
+      ]
+    },
+    {
+      "stage": 3,
+      "items": [
+        "m8",
+        "m9",
+        "d1",
+        "m10"
+      ]
+    }
+  ],
+  "minutes": {
+    "m1": 18,
+    "m2": 16,
+    "m3": 18,
+    "m4": 18,
+    "m5": 16,
+    "m6": 18,
+    "m7": 18,
+    "m8": 20,
+    "m9": 16,
+    "m10": 20,
+    "d0": 30,
+    "d1": 30
+  },
+  "clips": {
+    "m1": [
+      "c-team",
+      "c-phone-woman"
+    ],
+    "m2": [
+      "c-skyline",
+      "c-phone-hands"
+    ],
+    "m3": [
+      "c-phone-woman",
+      "c-glitter"
+    ],
+    "m4": [
+      "c-typing",
+      "c-office"
+    ],
+    "m5": [
+      "c-phone-hands",
+      "c-elder-smart"
+    ],
+    "m6": [
+      "c-exec",
+      "c-night"
+    ],
+    "m7": [
+      "c-typing2",
+      "c-office"
+    ],
+    "m8": [
+      "c-library",
+      "c-typing"
+    ],
+    "m9": [
+      "c-team",
+      "c-gold"
+    ],
+    "m10": [
+      "c-tower",
+      "c-exec2"
+    ],
+    "d0": [
+      "c-typing2"
+    ],
+    "d1": [
+      "c-library"
+    ]
+  },
+  "trailerClips": [
+    "c-phone-woman",
+    "c-phone-hands",
+    "c-team",
+    "c-typing2",
+    "c-tower"
+  ]
+}

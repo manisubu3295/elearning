@@ -1,0 +1,99 @@
+{
+ "1": [
+  "Your phone says, update available. You press the button, and in one minute the app is new. But who made that update, and how did it reach you?",
+  "You press one button. It takes a minute.",
+  "Before that minute, somebody had an idea, and somebody wrote it as code.",
+  "Then it was tested, packed and sent out.",
+  "And after you got it, somebody kept watching, in case it broke.",
+  "DevOps is the way people do all of this together, quickly and safely.",
+  "DevOps is not a machine and not one person. It is a way of working together."
+ ],
+ "2": [
+  "In many offices there was a wall. Not of bricks. On one side, the people who build. On the other side, the people who keep things running.",
+  "The builders are praised for new things. So they want change.",
+  "The runners are blamed when things break. So they want no change.",
+  "So the work was thrown over the wall.",
+  "Both sides were good people. The goals were fighting, not the people.",
+  "DevOps gives both sides one goal: go fast and stay safe, together.",
+  "When two teams fight, look at their goals first, not at their faces."
+ ],
+ "3": [
+  "Which is safer? One big change every six months, or a tiny change every day? Most people say the big one. Let us see.",
+  "Imagine you add twenty new things to a curry at once, and it tastes bad.",
+  "You cannot tell. You have to throw it all away.",
+  "Now add one thing, and taste. Then the next, and taste.",
+  "Software is the same. A small change is easy to test, easy to understand and easy to undo.",
+  "And first give it to a few people. If they are fine, give it to everyone.",
+  "Small steps look slow. But they reach the top sooner, because you fall less."
+ ],
+ "4": [
+  "A biscuit factory does not check only one packet a month. Every biscuit passes the same belt. Good software travels the same way.",
+  "In a factory, a belt carries each biscuit through the same steps.",
+  "Software has a belt too. It is called a pipeline.",
+  "A change goes in at one end. Machines build it, test it and pack it.",
+  "If one gate says no, the belt stops. The customer never sees the broken one.",
+  "Machines do the boring checks. People do the thinking.",
+  "A pipeline is a promise: nothing reaches the customer without passing every gate."
+ ],
+ "5": [
+  "A tailor asks you to try the shirt before the last stitch. Why? Because a mistake is cheap today, and expensive on the wedding day.",
+  "A mistake found early costs a minute.",
+  "The same mistake found late costs money, sleep and trust.",
+  "So teams test a change again and again, in different ways.",
+  "They test it in a copy of the real place, so that no customer is hurt.",
+  "And they test the strange things people do, not only the correct things.",
+  "Test early, test often, and test like a real person with a slow phone."
+ ],
+ "6": [
+  "When you open an app, where is it? A small part is on your phone. The rest is far away, in a computer that never sleeps.",
+  "A server is a computer that waits for your question and sends an answer.",
+  "Thousands of servers stand in big, cool buildings called data centres.",
+  "The cloud means: you rent those computers, instead of buying your own.",
+  "On a festival day you rent more. The next day you give them back.",
+  "But if you forget to give them back, the bill keeps running.",
+  "The cloud is rented computers. Take what you need, and return what you do not."
+ ],
+ "7": [
+  "It is two in the morning. A phone rings. The payment system has stopped. What does a good team do in the next ten minutes?",
+  "First, breathe. Somebody takes charge, so that ten people do not do ten things.",
+  "Next, stop the bleeding. Bring back the old version, or switch to the spare.",
+  "Tell people the truth, early and simply.",
+  "In the morning, sit together. Ask what happened, not who did it.",
+  "Then change one thing, so that it cannot happen the same way again.",
+  "Blame closes mouths. Questions open them."
+ ],
+ "8": [
+  "A nurse does not wait for the patient to shout. She looks at the pulse, the fever and the pressure. Apps have a pulse too.",
+  "Teams keep a screen that shows how the app is doing right now.",
+  "They watch a few simple things.",
+  "When a number goes too high, an alarm rings.",
+  "But if the alarm rings all day for nothing, people stop listening.",
+  "So a good alarm rings only when a person must do something.",
+  "Watch a few numbers that matter to people. Not a hundred that matter to nobody."
+ ],
+ "9": [
+  "You are building a house. When do you think about the locks? After you move in? Or while you draw the plan?",
+  "In old times, the safety team came at the very end.",
+  "Then it was too late to change the walls.",
+  "Now safety checks are part of every step. Some people call it DevSecOps.",
+  "Repairs matter too. A known hole must be closed quickly.",
+  "And people matter most. One shared password can open every door.",
+  "Safety is not a team in another room. It is a small habit in every step."
+ ],
+ "10": [
+  "You sit in a meeting. They say pipeline, rollback, staging, incident. This time you smile, because you know these words.",
+  "You are not there to write code. You bring something they do not have.",
+  "Say what you need and why. Do not say how to build it.",
+  "Ask about small steps, checks and the way back.",
+  "And if you hear a strange word, ask. Good engineers like to explain.",
+  "When everyone talks early and honestly, that is DevOps. You are part of it.",
+  "You learned no code. But you learned how good teams think. That is the bigger half."
+ ],
+ "trailer": [
+  "You press Update. One minute later, the app is new.",
+  "Behind that minute, two teams worked together: one builds, one keeps it running.",
+  "This course shows you how they think, with no code at all.",
+  "Change a little. Check. Keep a way back.",
+  "DevOps for Everyone. Understand the people behind your apps."
+ ]
+}

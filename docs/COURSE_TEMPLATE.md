@@ -9,10 +9,10 @@ Do not change these files for one course. A change affects every course, needs t
 
 ## What a learner always gets
 
-1. **Lessons in 5 steps**: Watch (film, about 40 seconds), Learn (points with examples, a story, a real case), Play (one game), Try with AI (live practice), Quiz (5 questions from the bank, 4 to pass).
+1. **Lessons in 5 steps**: Watch (film, about 40 seconds), Learn (points with examples, a story, a real case), Play (one game), Try with AI (live practice), Quiz (5 questions from the bank, 4 to pass; a course may set `"quiz": {"size": 10, "need": 9}` in `course.json`, as the Java courses do).
 2. **Three stages**, 10 or so lessons, and short checklist chapters without a quiz.
 3. Ready prompts, a notebook, a final project in three parts, a certificate that anyone can verify, and Friend.
-4. **Two free lessons.** Plus is ₹499 for one year, with a Christmas and New Year offer of ₹99 until `OFFER_ENDS` (see `.env.example`). Course words say ₹99; the server shows ₹499 after the offer. No other price levels.
+4. **Two free lessons.** One payment opens every course for one year (owner, 2 January 2027). The regular price is ₹1999, with a limited-time offer of ₹99 until `OFFER_ENDS` (see `.env.example`). Course words say ₹99; the server shows ₹1999 after the offer. The server also writes what the payment buys (`BUYS` in `server.js`), so a course never needs its own price or bundle.
 5. **Audio on every screen**: a Listen button on every page, window and language; it first says what the screen is, then reads it. On the first visit it asks whether to read every screen.
 
 ## Writing rules
@@ -29,7 +29,7 @@ Do not change these files for one course. A change affects every course, needs t
 
 | File | Holds |
 |---|---|
-| `course.json` | id, code (certificate letters), slug (landing address), access (`own` = its own ₹99, `shared` = included with the course named in `with`, or with the AI course), category (`ai`, `devops`, `college`: the heading on the home page), bundle (only on a course that others share: the name on the receipt), topic, friendRules, langs, free, path, minutes, clips, trailerClips, heroClip |
+| `course.json` | id, code (certificate letters), slug (landing address), access (`own` = its own ₹99, `shared` = included with the course named in `with`, or with the AI course), category (`ai`, `devops`, `java`, `business`, `college`: the heading on the home page), bundle (only on a course that others share: the name on the receipt), topic, friendRules, langs, free, path, minutes, clips, trailerClips, heroClip |
 | `en.js` | All English words, and all prompts |
 | `ta.js` | The same shape in Tamil. Prompts stay in English: only their titles (`kitT`, `packT`) are translated |
 | `quiz-bank.json` | `m1`..: 8 or more questions, `{id, a, en:{q, opts[3], why}, ta:{…}}`. **Not in Git: it holds the answers. Copy it to the server by hand.** |

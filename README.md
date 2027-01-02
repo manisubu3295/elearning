@@ -2,7 +2,7 @@
 
 An AI course for people who don't write code: how AI works and how to use it. 12 lessons plus 8 deeper chapters
 (AI agents, automation, your future with AI and more), in English and Tamil. Live AI practice with Google Gemini,
-sign-in with an emailed code, Razorpay payment (₹499 for one year of "Plus", ₹99 during the offer that ends on `OFFER_ENDS`), and a standard certificate with a QR code that anyone can verify.
+sign-in with an emailed code, Razorpay payment (one payment opens every course for one year; ₹1999, ₹99 during the offer that ends on `OFFER_ENDS`), and a standard certificate with a QR code that anyone can verify.
 
 No packages to install: it runs on Node.js 18 or newer.
 

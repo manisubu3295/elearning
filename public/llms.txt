@@ -17,6 +17,104 @@ Key ideas taught: AI predicts the next word rather than thinking, so it can be c
 
 Key ideas taught: Stop, Check, Tell; a voice is no longer proof, so call back on a saved number; nobody can arrest you on a video call; a UPI PIN is only for sending money; in India call 1930 and report at cybercrime.gov.in.
 
+# DevOps for Everyone: How Apps Are Built, Updated and Kept Running, Without Code
+
+> Online course by Aadhirai Innovations that explains DevOps to people who do not write code: managers, office staff, business owners and curious people. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: updates, teamwork between builders and operations, small changes, pipelines, testing, servers and cloud, incidents, monitoring, safety, and talking with a technical team. ₹99 for one year. Two lessons free. Verifiable certificate.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/devops-for-everyone)
+
+Key ideas taught: DevOps is a way of working, not a tool; change a little, check, and keep a way back; fix first, then learn without blame. The course does not train DevOps engineers.
+
+# DevOps First Steps: Linux, Git, Docker and Your First Pipeline
+
+> Online course by Aadhirai Innovations for students and freshers with no DevOps experience. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: from laptop to server, Linux commands, files and permissions, Git, branches and pull requests, continuous integration, Docker, a first pipeline, releases and rollback, logs and alerts, plus a setup guide and a 30-day practice plan. Commands are typed on the learner's own computer. ₹99 for one year. Two lessons free. Verifiable certificate.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/devops-first-steps)
+
+Key ideas taught: look before you change anything; small commits with a reason; test, then pack, then send; never go live without a way back; read the first error and ask what changed. The course does not promise a job.
+
+# DevOps Job Ready: Kubernetes, Terraform, Cloud, Incidents and the Interview
+
+> Online course by Aadhirai Innovations for people who know some IT and prepare for a first DevOps job. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: the job itself, Linux and network problems, Git in a team, reliable pipelines, small and safe Docker images, Kubernetes, Terraform, cloud basics and cost, monitoring and incidents, the interview, plus a home lab guide and an application kit. Interview questions in every lesson. Commands are typed on the learner's own computer. ₹99 for one year. Two lessons free. Verifiable certificate.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/devops-job-ready)
+
+Key ideas taught: look before you restart; build once and release in portions; wanted state against real state; read the plan and stop at the word destroy; repair first, learn without blame; never invent experience. The course does not promise a job.
+
+# First Weeks at College: Papers, People, Rules and Friends in Your First Month
+
+> Online course by Aadhirai Innovations for new college students in India and their families. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: what changes after school, self-attesting papers, fees and scholarships, who is who, credits and attendance, reading the rule book, hostel or day scholar, first friends, missing home, and asking for help, plus a papers checklist and a seven-day plan. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/first-weeks-at-college)
+
+Key ideas taught: know your day, one person and one office; the copy goes to the office and the original comes home; no receipt, no payment; count attendance every Friday; ask with who, what, tried and when. It describes Indian rules and does not replace a college's own induction or the official anti-ragging undertaking.
+
+# No Ragging Here: Know It, Stop It, Report It, and Welcome New Students Well
+
+> Online anti-ragging course by Aadhirai Innovations for students, parents and colleges in India. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: the nine kinds of ragging, a real introduction and a false one, WhatsApp ragging, the law and punishments, the first minute, how to complain and stay protected, helping as a witness, being a good senior, hostel nights and the yearly undertaking, plus lists for numbers, proof and a good welcome. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/no-ragging-here)
+
+Key ideas taught: out, to people, tell; the national anti-ragging helpline is 1800-180-5522, free, day and night, and 112 for danger; who, what, where, when, who saw it; it is never the fault of the person who was ragged. It explains public rules in simple words, is not legal advice, and does not replace the official undertaking at antiragging.in.
+
+# Campus Manners: Do and Don't in Class, Library, Hostel and Crowd
+
+> Online course by Aadhirai Innovations about good conduct at college, for first-year students in India. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: the unwritten rules, class and phone, speaking with teachers and staff, library, lab and canteen, disagreeing without a fight, events and crowds, dress codes and ID cards, shared property and noise, bribes and favours, and putting a mistake right, plus a one-page do and don't list and a guide to saying sorry. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/campus-manners)
+
+Key ideas taught: look, ask, and think "what if everybody did it?"; the same good morning for everyone; against the idea, for the person; two exits, no pushing; where is it written, will I get a receipt; a sorry has four parts and no "but". It explains public rules in simple words, is not legal advice, and the handbook of the student's own college comes first.
+
+# Honest Work: Own Words, Fair Credit, AI and Exams
+
+> Online course by Aadhirai Innovations about academic honesty for first-year college students in India. Simple words, no lectures. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: why copying hurts you, what plagiarism is, writing in your own words, simple references, AI for study, fair group work, lab records and real data, exam hall rules, the trap of buying assignments, and what to do after a mistake, plus a one-page list of what is allowed and a seven-day plan for an assignment. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/honest-work)
+
+Key ideas taught: start early and ask how, not what; read, close the book, tell it, write it, name the source; a reference answers who, when, what, where and must be real; AI may explain, ask and test but not write for you, and the teacher's rule decides; a name and a date on every group task; write down what you measured and then ask why; do not pay a blackmailer, keep the proof, tell someone; own up in three sentences and repair it. Rules differ between colleges, and the college handbook always comes first.
+
+# Study Smart: Memory, Week Plans, Notes and Exams
+
+> Online course by Aadhirai Innovations about studying well, for first-year college students in India. Simple words and small steps. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: how memory works, a week on one page, notes you will read again, reading a hard book, stopping putting things off, studying in English when you think in your own language, learning with friends, preparing for internals, the exam week, and what to do after a bad result, plus seven study tricks on one page and a checklist for the two weeks before an exam. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/study-smart)
+
+Key ideas taught: close the book and remember, again tomorrow and in a week; put small exact tasks into real gaps and leave some gaps empty; write the thought, not every word, and put questions in the margin; look over a chapter before reading it; begin with two minutes, a clock and the phone in another room; understand in your own language, learn the key words, then say it in short English; try alone first, then explain it to each other; old papers, mixed problems and one trial with a clock; sleep belongs to studying; after a bad result decide nothing that day, tell one person, look at the paper and change one thing. No promise of marks. Free help in India for hard days: 14416 (Tele-MANAS).
+
+# Safe Online at College: Privacy, Rumours, Deepfakes and Blackmail
+
+> Online course by Aadhirai Innovations about life online, for first-year college students in India. Calm, short and without scolding. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: what the internet remembers, privacy in ten minutes, group chats and rumours, cyberbullying, fake photos and deepfakes, blackmail with pictures, dating apps and strangers, loan apps and money games, too much phone, and a profile to be proud of, plus one page for a bad hour and one phone checklist. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/safe-online-at-college)
+
+Key ideas taught: wait ten seconds before posting and ask if it would be fine on the college notice board with your name; protect your mail first and use two locks; a rumour that is not true, kind and needed ends with you; save, block, report, tell someone; ask where a picture comes from and never send on an intimate picture, real or fake; if someone blackmails you with a picture, do not pay, send nothing more, keep the proof, tell one person and report it; first meetings by day, in a café, with a friend who knows; no loan app that wants your contacts. Help in India: 1930 and cybercrime.gov.in (online crime), 14416 (Tele-MANAS), 1800-180-5522 (ragging), 1098 (under 18), 181 (women). Emergency: 112. Pictures: StopNCII.org for adults, Take It Down for under 18.
+
+# Your First Money: Budget, UPI, Education Loans, Scholarships and Saving
+
+> Online course by Aadhirai Innovations about everyday money, for first-year college students in India. Small sums, stories and no scolding. English, Tamil, Chinese and Malay, with audio on every screen. 12 short lessons: where it goes, a budget for a small allowance, bank account and UPI, needs and wants, education loans in plain words, credit and pay later, finding real scholarships, part-time work, lending to friends, and saving the first ₹1,000, plus one page before you sign and one page for the month. It recommends no bank, app, loan or investment. One payment of ₹99 opens all college courses for one year.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/your-first-money)
+
+Key ideas taught: write down every rupee for seven days, then decide; three pots (must, aside, free) and live by the week; a UPI PIN is only for paying, never for receiving; never lend or rent out your bank account; three days for a want; ask what a loan costs altogether before signing; pay later is a loan with a date; a real scholarship never asks for money first; never pay to get a job; lend only what you can do without, with a day; ₹10 a day is ₹1,000 in 100 days. Help in India: 1930 and cybercrime.gov.in (money stolen online), scholarships.gov.in, 15100 (free legal aid), 14416 (Tele-MANAS), 1800-180-5522 (ragging). Emergency: 112.
+
+# Speak Up: speaking, listening and teamwork for first-year college students
+
+> Ten short lessons for first-year students in India: the fear of speaking, introducing yourself, English without shame, listening, your first seminar, slides that help, emails and messages, working in a team, saying no politely, and leading a small event. English, Tamil, Chinese and Malay, with audio. Part of the college bundle: one payment of ₹99 opens every college course for a year. Two lessons are free.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/speak-up-at-college)
+
+Key ideas taught: breathe out longer than in and learn only the first sentence; name, hook, door; short sentences, aloud, every day; count to two and say it back; a question, three points and one sentence to take home; one idea per slide with the message in the heading; one mail, one question; who, what, by when; thanks, no, good luck; purpose, list and a plan B.
+
+# First Steps to a Career
+
+> A course for first-year college students in India about the first steps toward work: small tries, finding strengths, clubs, a first project, a one-page resume, LinkedIn, real and fake internships, talking to seniors and alumni, one skill beside the degree, and a plan for year two. It does not promise a job and does not arrange internships. English, Tamil, Chinese and Malay, with audio. Part of the college bundle: one payment of ₹99 opens every college course for a year. Two lessons are free.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/first-career-steps)
+
+Key ideas taught: try, show, ask; one small try a month; a strength needs a small story as proof; small, shown early, finished; one true page with numbers; whoever gives you work does not take money; ten minutes and three questions; three things on one page for next year.
+
+Contact: info@aadhiraiinnovations.com
+
 # Frequently asked questions from learners in India
 
 Courses by Aadhirai Innovations, Peravurani, Thanjavur District, Tamil Nadu, India. Home page: https://learn.aadhiraiinnovations.com/#faq
@@ -25,13 +123,13 @@ Courses by Aadhirai Innovations, Peravurani, Thanjavur District, Tamil Nadu, Ind
 Yes. The courses are fully online, so you can learn from any city, town or village in India. All you need is a phone or computer with internet. Nothing is posted to you.
 
 ## Who are these courses for?
-People who do not write code: students, job seekers, office staff, shop and business owners, homemakers, parents and senior citizens. No technical background is needed.
+Students, job seekers, office staff, shop and business owners, homemakers, parents and senior citizens. Most courses need no technical background. The Java and DevOps courses are for people who want to work in IT.
 
 ## Which languages can I learn in?
-The AI course is in English, Tamil, Hindi and Chinese. The AI scam safety course is in English, Tamil, Chinese and Malay. You can change the language at any time. Other Indian languages are not available yet.
+Every course is in English and Tamil. The AI course is also in Hindi and Chinese. The scam safety, DevOps and college courses are also in Chinese and Malay.
 
 ## How much does a course cost?
-A course costs ₹99 for one year, for one person. It does not renew by itself, so nothing more is charged unless you choose to renew.
+One payment of ₹99 opens every course for one year, for one person. It does not renew by itself, so nothing more is charged unless you choose to renew.
 
 ## Can I try before I pay?
 Yes. Each course has two free lessons. No card is needed.
@@ -40,7 +138,7 @@ Yes. Each course has two free lessons. No card is needed.
 By UPI, debit or credit card, or net banking, through Razorpay. Sign in with your email first. We send you a code, so there is no password to remember.
 
 ## Do I need a laptop?
-No. A phone is enough. You watch short films, play small games and practise with real AI inside the course.
+A phone is enough for the lessons. To practise Java or DevOps commands for real, you need a computer.
 
 ## Do I get a certificate, and is it valid?
 You get a certificate with your name, a unique ID and a QR code after you finish every lesson. Anyone can check it online. It is a course certificate from Aadhirai Innovations, not a university degree or a government certificate.
@@ -50,3 +148,33 @@ Please try the free lessons first. We refund in full if you were charged twice, 
 
 ## Who runs this and how do I get help?
 Aadhirai Innovations, Peravurani, Thanjavur District, Tamil Nadu. Write to info@aadhiraiinnovations.com or WhatsApp +91 85087 16957. We reply within one business day.
+
+# Java Fundamentals: Core Java with Interview Questions
+
+> Online course by Aadhirai Innovations for beginners. English and Tamil, with audio on every screen. 10 lessons: how Java runs (JDK, JRE, JVM), data types, operators, loops and arrays, strings, methods, classes, encapsulation and inheritance, polymorphism, exceptions, plus setup and interview chapters. Each lesson quiz has 10 interview style questions, 9 right to pass. One payment of ₹99 opens all four Java courses for one year. Two lessons free. Verifiable certificate. Not connected with Oracle; no promise of a job or of passing an exam.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/java-fundamentals)
+
+# Java Intermediate: Collections, Generics and Streams
+
+> Online course by Aadhirai Innovations. English and Tamil, with audio on every screen. 10 lessons: equals and hashCode, List, Set, Queue and Map, inside HashMap and sorting, generics, lambdas, streams, exceptions and Optional, records and enums, dates and localisation, files and I/O, plus testing and coding problem chapters. Each lesson quiz has 10 interview style questions, 9 right to pass. Included in the one ₹99 payment for all four Java courses. Not connected with Oracle; no promise of a job or of passing an exam.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/java-intermediate)
+
+# Java Advanced: JVM, Concurrency and Design
+
+> Online course by Aadhirai Innovations. English and Tamil, with audio on every screen. 10 lessons: JVM memory, garbage collection, threads, synchronized and atomics, executors and CompletableFuture, concurrent collections and deadlock, modules, design patterns and SOLID, JDBC and Spring basics, performance and design questions. Each lesson quiz has 10 interview style questions, 9 right to pass. Included in the one ₹99 payment for all four Java courses.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/java-advanced)
+
+# Latest Java: Java 9 to Java 27
+
+> Online course by Aadhirai Innovations. English and Tamil, with audio on every screen. 10 lessons: how Java releases work, var, switch expressions and text blocks, records and sealed classes, pattern matching, virtual threads, sequenced collections and gatherers, Java 25, JVM improvements, Java 26, 27 and announced plans, upgrading from Java 8. Facts checked in January 2027. Included in the one ₹99 payment for all four Java courses.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/java-latest-features)
+
+# Digital Marketing and CRM: run it yourself
+
+> Practical online course by Aadhirai Innovations for small business owners and beginners. English and Tamil, with audio on every screen. 10 lessons: customer and offer, Google Business Profile, content, copy and simple pages, WhatsApp for business, paid ads on a small budget, measuring cost per customer, CRM and follow up, selling and keeping customers, running it as a business, plus two hands-on chapters and a business plan. Each lesson has an exercise and a quiz (8 questions, 7 to pass). ₹99 for one year. Two lessons free. No promise of sales or income. Not connected with Google or Meta.
+
+- [Course page and pricing](https://learn.aadhiraiinnovations.com/digital-marketing-crm)

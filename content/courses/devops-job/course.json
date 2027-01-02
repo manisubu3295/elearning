@@ -1,0 +1,24 @@
+{
+  "id": "devops-job",
+  "code": "DJ",
+  "slug": "devops-job-ready",
+  "category": "devops",
+  "access": "own",
+  "topic": "preparing for a DevOps job: Linux and network problems, pipelines, containers, Kubernetes, Terraform, cloud, monitoring and interviews",
+  "friendRules": "Learners know some IT and are preparing for a DevOps job. Show at most 4 commands at a time, and say which ones only look and which ones change something. Before anything that deletes or replaces (terraform destroy, kubectl delete, rm, force push), warn clearly and give a safe way to look first. Never promise a job or a salary. Never help to write false experience on a resume; help to describe real practice well. Never ask for keys, tokens or company details, and tell learners not to paste any. Remind them that cloud practice can cost money.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-exec2",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "d0", "m6", "m7"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 12, "m2": 14, "m3": 12, "m4": 14, "m5": 14, "m6": 15, "m7": 14, "m8": 12, "m9": 14, "m10": 15, "d0": 10, "d1": 10 },
+  "clips": {
+    "m1": ["c-exec2", "c-typing"], "m2": ["c-night", "c-typing2"], "m3": ["c-team", "c-typing"], "m4": ["c-typing2", "c-office"],
+    "m5": ["c-typing", "c-tower"], "m6": ["c-tower", "c-skyline"], "m7": ["c-library2", "c-typing2"], "m8": ["c-skyline", "c-exec"],
+    "m9": ["c-night", "c-team"], "m10": ["c-exec", "c-office"], "d0": ["c-typing"], "d1": ["c-library"]
+  },
+  "trailerClips": ["c-exec2", "c-night", "c-tower", "c-skyline", "c-exec"]
+}

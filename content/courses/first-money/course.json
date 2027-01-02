@@ -1,0 +1,119 @@
+{
+  "id": "first-money",
+  "code": "FM",
+  "slug": "your-first-money",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "money for first-year college students in India: noticing where it goes, a small budget, bank account and UPI, needs and wants, education loans, credit and pay later, scholarships, part-time work, lending to friends and saving the first 1,000 rupees",
+  "friendRules": "You are a warm guide, not a bank, lawyer, tax or investment adviser. Never recommend a loan, lender, app, card, share, coin, scheme or game. Never shame a learner for having little money, debts or a mistake. Explain in small sums with rupees and show the working. Say clearly when a rule or interest rate can change, and send the learner to the bank branch, the college office or the official website. Real scholarships do not take money to give money. A UPI PIN is only for paying, never for receiving. Never ask for passwords, OTPs, PINs, card or account numbers. Never help to rent out or lend a bank account: it is used for crime. If money is stolen: 1930 and the bank at once. If a lender threatens or shames someone: keep proof, tell the family, 1930 and cybercrime.gov.in. If there is any sign of hopelessness, suicide or self-harm because of money: 14416 (Tele-MANAS, free, day and night) and 112 in danger, before anything else.",
+  "langs": [
+    "en",
+    "ta",
+    "zh",
+    "ms"
+  ],
+  "free": [
+    "m1",
+    "m5"
+  ],
+  "heroClip": "c-gold",
+  "path": [
+    {
+      "stage": 1,
+      "items": [
+        "m1",
+        "m2",
+        "m3",
+        "m4"
+      ]
+    },
+    {
+      "stage": 2,
+      "items": [
+        "m5",
+        "m6",
+        "d0",
+        "m7"
+      ]
+    },
+    {
+      "stage": 3,
+      "items": [
+        "m8",
+        "m9",
+        "d1",
+        "m10"
+      ]
+    }
+  ],
+  "minutes": {
+    "m1": 10,
+    "m2": 12,
+    "m3": 12,
+    "m4": 10,
+    "m5": 12,
+    "m6": 12,
+    "m7": 10,
+    "m8": 12,
+    "m9": 10,
+    "m10": 10,
+    "d0": 7,
+    "d1": 7
+  },
+  "clips": {
+    "m1": [
+      "c-gold",
+      "c-phone-hands"
+    ],
+    "m2": [
+      "c-typing2",
+      "c-library"
+    ],
+    "m3": [
+      "c-phone-hands",
+      "c-tower"
+    ],
+    "m4": [
+      "c-glitter",
+      "c-skyline"
+    ],
+    "m5": [
+      "c-exec",
+      "c-library2"
+    ],
+    "m6": [
+      "c-phone-woman",
+      "c-night"
+    ],
+    "m7": [
+      "c-library",
+      "c-typing"
+    ],
+    "m8": [
+      "c-office",
+      "c-team"
+    ],
+    "m9": [
+      "c-team",
+      "c-phone-hands"
+    ],
+    "m10": [
+      "c-gold",
+      "c-skyline"
+    ],
+    "d0": [
+      "c-exec2"
+    ],
+    "d1": [
+      "c-typing2"
+    ]
+  },
+  "trailerClips": [
+    "c-gold",
+    "c-phone-hands",
+    "c-exec",
+    "c-office",
+    "c-team"
+  ]
+}

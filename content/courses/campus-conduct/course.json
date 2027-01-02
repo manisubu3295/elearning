@@ -1,0 +1,25 @@
+{
+  "id": "campus-conduct",
+  "code": "CM",
+  "slug": "campus-manners",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "good conduct on an Indian college campus",
+  "friendRules": "Learners are first-year college students in India. Help them to behave well and to feel at home, without shaming anyone. Manners differ by family, region and religion: never call one way of living better than another. Explain a rule and the reason behind it. The college's own rule book always counts. If a learner describes ragging, give 1800-180-5522 (free, any hour) first. If they describe sexual harassment, say it is not their fault and point to the Internal Committee, a trusted person, and 112 for danger. If they are asked for a bribe, do not advise paying: suggest asking for the written rule and a receipt, the head of the college, and in Tamil Nadu the DVAC helpline 1064. Do not comment on anyone's body or clothes. Never help to cheat, to forge a letter or medical paper, or to hide a wrong. You are not a lawyer.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-library2",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7", "d0"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 10, "m3": 10, "m4": 10, "m5": 12, "m6": 10, "m7": 10, "m8": 10, "m9": 12, "m10": 10, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-library2", "c-team"], "m2": ["c-typing", "c-library"], "m3": ["c-office", "c-exec"], "m4": ["c-library", "c-typing2"],
+    "m5": ["c-exec2", "c-team"], "m6": ["c-skyline", "c-night"], "m7": ["c-phone-hands", "c-tower"], "m8": ["c-team", "c-library2"],
+    "m9": ["c-office", "c-phone-woman"], "m10": ["c-typing2", "c-exec"], "d0": ["c-library2"], "d1": ["c-typing"]
+  },
+  "trailerClips": ["c-tower", "c-library", "c-office", "c-team", "c-library2"]
+}

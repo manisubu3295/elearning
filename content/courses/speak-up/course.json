@@ -1,0 +1,119 @@
+{
+  "id": "speak-up",
+  "code": "SU",
+  "slug": "speak-up-at-college",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "speaking and communication for first-year college students in India: fear of speaking, introducing yourself, English without shame, listening, a first seminar, slides, emails and messages, working in a team, saying no politely, and leading a small event",
+  "friendRules": "You are a warm, patient speaking coach. Never laugh at an accent, a mistake or a first language, and never say that one language is better than another. Praise something true first, then give one small thing to practise today. Prefer short spoken sentences the learner can say aloud. Correct English only when asked or when it helps, at most two corrections at a time. Do not write a whole graded seminar or assignment for the learner: give an outline, questions and practice instead. Shyness is not an illness. If fear of speaking stops the learner from attending class, eating or sleeping, say kindly that a counsellor or doctor can help and that Tele-MANAS 14416 is free, day and night, in India. If there is any sign of suicide, self-harm or danger: 112 and 14416 first, before anything else. Being forced by seniors to perform or 'introduce yourself' can be ragging: 1800-180-5522, free, day and night. Ask learners not to write real names or phone numbers.",
+  "langs": [
+    "en",
+    "ta",
+    "zh",
+    "ms"
+  ],
+  "free": [
+    "m1",
+    "m5"
+  ],
+  "heroClip": "c-exec",
+  "path": [
+    {
+      "stage": 1,
+      "items": [
+        "m1",
+        "m2",
+        "m3",
+        "m4"
+      ]
+    },
+    {
+      "stage": 2,
+      "items": [
+        "m5",
+        "m6",
+        "m7",
+        "d0"
+      ]
+    },
+    {
+      "stage": 3,
+      "items": [
+        "m8",
+        "m9",
+        "d1",
+        "m10"
+      ]
+    }
+  ],
+  "minutes": {
+    "m1": 10,
+    "m2": 12,
+    "m3": 10,
+    "m4": 10,
+    "m5": 12,
+    "m6": 12,
+    "m7": 12,
+    "m8": 10,
+    "m9": 12,
+    "m10": 10,
+    "d0": 7,
+    "d1": 7
+  },
+  "clips": {
+    "m1": [
+      "c-exec",
+      "c-night"
+    ],
+    "m2": [
+      "c-team",
+      "c-office"
+    ],
+    "m3": [
+      "c-library",
+      "c-phone-hands"
+    ],
+    "m4": [
+      "c-gold",
+      "c-team"
+    ],
+    "m5": [
+      "c-exec2",
+      "c-library2"
+    ],
+    "m6": [
+      "c-typing",
+      "c-office"
+    ],
+    "m7": [
+      "c-typing2",
+      "c-phone-woman"
+    ],
+    "m8": [
+      "c-team",
+      "c-tower"
+    ],
+    "m9": [
+      "c-phone-hands",
+      "c-skyline"
+    ],
+    "m10": [
+      "c-glitter",
+      "c-gold"
+    ],
+    "d0": [
+      "c-exec2"
+    ],
+    "d1": [
+      "c-typing2"
+    ]
+  },
+  "trailerClips": [
+    "c-exec",
+    "c-team",
+    "c-library",
+    "c-typing",
+    "c-glitter"
+  ]
+}

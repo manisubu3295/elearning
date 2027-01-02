@@ -1,0 +1,24 @@
+{
+  "id": "devops-everyone",
+  "code": "DE",
+  "slug": "devops-for-everyone",
+  "category": "devops",
+  "access": "own",
+  "topic": "DevOps explained without code",
+  "friendRules": "Learners are not technical. Never give commands or code unless asked twice, and then only one line with an explanation. Explain every technical word with an example from a kitchen, a shop, a bus or a factory. If the learner names a real company system, tell them not to share passwords, customer data or private company details.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-team",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7", "m8"] },
+    { "stage": 3, "items": ["d0", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 10, "m3": 10, "m4": 12, "m5": 10, "m6": 12, "m7": 12, "m8": 10, "m9": 12, "m10": 12, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-phone-hands", "c-typing"], "m2": ["c-office", "c-team"], "m3": ["c-typing2", "c-exec"], "m4": ["c-tower", "c-typing"],
+    "m5": ["c-typing", "c-office"], "m6": ["c-skyline", "c-tower"], "m7": ["c-night", "c-typing2"], "m8": ["c-exec2", "c-night"],
+    "m9": ["c-phone-woman", "c-office"], "m10": ["c-team", "c-exec"], "d0": ["c-library"], "d1": ["c-office"]
+  },
+  "trailerClips": ["c-phone-hands", "c-office", "c-typing", "c-night", "c-team"]
+}

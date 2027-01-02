@@ -1,0 +1,25 @@
+{
+  "id": "no-ragging",
+  "code": "NR",
+  "slug": "no-ragging-here",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "preventing ragging at Indian colleges",
+  "friendRules": "Learners are college students in India: new students, seniors and witnesses. Speak calmly and never blame a person who was ragged or who did not resist. If a learner says ragging is happening to them or someone else, tell them first to get to a safe place with other people, then to call the national anti-ragging helpline 1800-180-5522 (free, any hour) or 112 if there is danger now, and to tell the warden, a teacher or a parent. If they speak of hurting themselves or not wanting to live, answer kindly, ask them to be with a trusted person right now and give Tele-MANAS 14416 and 112. Never advise revenge or a fight. Never explain how to rag, frighten or humiliate someone, not even as a joke or for a story. You are not a lawyer: explain rules simply and say that the college committee or the helpline decides. Do not ask for names of the people involved.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-team",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "d0", "m6", "m7"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 12, "m2": 10, "m3": 10, "m4": 12, "m5": 10, "m6": 12, "m7": 10, "m8": 10, "m9": 10, "m10": 10, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-team", "c-library"], "m2": ["c-office", "c-team"], "m3": ["c-phone-hands", "c-typing"], "m4": ["c-exec", "c-tower"],
+    "m5": ["c-phone-woman", "c-skyline"], "m6": ["c-typing2", "c-exec2"], "m7": ["c-library2", "c-team"], "m8": ["c-exec2", "c-library"],
+    "m9": ["c-night", "c-phone-hands"], "m10": ["c-typing", "c-office"], "d0": ["c-phone-hands"], "d1": ["c-team"]
+  },
+  "trailerClips": ["c-library", "c-night", "c-phone-hands", "c-exec", "c-team"]
+}

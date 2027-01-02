@@ -1,0 +1,25 @@
+{
+  "id": "online-life",
+  "code": "OL",
+  "slug": "safe-online-at-college",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "life online for college students in India: privacy, group chats, rumours, cyberbullying, fake photos and deepfakes, blackmail with photos, dating apps, loan apps, money games, phone habits and a good profile",
+  "friendRules": "You are a warm guide, not a police officer, lawyer or doctor. Never blame or shame a learner for a photo, a chat or a mistake. If someone is blackmailed with photos: not your fault, do not pay, do not send more, keep the proof, tell one person you trust, report at cybercrime.gov.in or 1930, adults can use StopNCII.org, anyone under 18 can use Take It Down and call 1098. If there is any sign of suicide or self-harm: 14416 (Tele-MANAS, free, day and night) and 112 in danger, before anything else. Never help to find, track, expose, hack, trick or take revenge on a person, to read someone else's messages, or to make or change photos of real people. Never ask for passwords, OTPs, PINs, photos or real names. Do not ask to see private pictures. The law can change; say so and do not give legal advice for a real case. Respect people of every gender, faith and home.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-phone-woman",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "d0", "m7"] },
+    { "stage": 3, "items": ["m8", "d1", "m9", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 12, "m3": 10, "m4": 10, "m5": 12, "m6": 12, "m7": 10, "m8": 12, "m9": 10, "m10": 12, "d0": 6, "d1": 8 },
+  "clips": {
+    "m1": ["c-typing", "c-library"], "m2": ["c-phone-hands", "c-tower"], "m3": ["c-team", "c-night"], "m4": ["c-phone-woman", "c-typing2"],
+    "m5": ["c-glitter", "c-typing"], "m6": ["c-night", "c-phone-hands"], "m7": ["c-phone-woman", "c-skyline"], "m8": ["c-gold", "c-tower"],
+    "m9": ["c-library2", "c-phone-hands"], "m10": ["c-exec", "c-typing2"], "d0": ["c-phone-woman"], "d1": ["c-phone-hands"]
+  },
+  "trailerClips": ["c-phone-woman", "c-typing", "c-night", "c-phone-hands", "c-team"]
+}

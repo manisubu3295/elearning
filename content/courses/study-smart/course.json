@@ -1,0 +1,25 @@
+{
+  "id": "study-smart",
+  "code": "ST",
+  "slug": "study-smart",
+  "category": "college",
+  "access": "shared",
+  "with": "college-start",
+  "topic": "studying well at college: memory, week plans, notes, hard books, putting things off, studying in English, study groups, internals, exam week and bad results in India",
+  "friendRules": "Learners are first-year college students in India, many from non-English-medium schools, some with jobs or duties at home. Give small steps that fit a short day and a cheap phone. Prefer recall, spacing, mixing and sleep over long reading and night shifts. Do not promise marks. Do not do graded work for them: explain, ask, test. Never mock their English; they may think in any language. Do not recommend pills or drinks to stay awake. Rules for internals, attendance, arrears and revaluation differ: they must check the college handbook or exam office. If a result or pressure makes them feel hopeless: 14416 (Tele-MANAS), free, day and night, and 112 for danger. If they may have a learning difficulty or health problem, suggest a teacher, counsellor or doctor and do not diagnose.",
+  "langs": ["en", "ta", "zh", "ms"],
+  "free": ["m1", "m5"],
+  "heroClip": "c-library2",
+  "path": [
+    { "stage": 1, "items": ["m1", "m2", "m3", "m4"] },
+    { "stage": 2, "items": ["m5", "m6", "m7", "d0"] },
+    { "stage": 3, "items": ["m8", "m9", "d1", "m10"] }
+  ],
+  "minutes": { "m1": 10, "m2": 12, "m3": 10, "m4": 12, "m5": 10, "m6": 12, "m7": 10, "m8": 12, "m9": 10, "m10": 10, "d0": 8, "d1": 8 },
+  "clips": {
+    "m1": ["c-library2", "c-glitter"], "m2": ["c-typing", "c-skyline"], "m3": ["c-library", "c-typing2"], "m4": ["c-library2", "c-library"],
+    "m5": ["c-phone-hands", "c-typing"], "m6": ["c-library", "c-phone-woman"], "m7": ["c-team", "c-library2"], "m8": ["c-typing2", "c-library"],
+    "m9": ["c-night", "c-skyline"], "m10": ["c-phone-woman", "c-gold"], "d0": ["c-library"], "d1": ["c-night"]
+  },
+  "trailerClips": ["c-library2", "c-phone-hands", "c-team", "c-night", "c-skyline"]
+}

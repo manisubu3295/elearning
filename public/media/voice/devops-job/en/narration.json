@@ -1,0 +1,99 @@
+{
+ "1": [
+  "In films, one person types very fast and saves the company. In real life, a good DevOps engineer has a boring day. Let us follow one, from morning tea to evening.",
+  "Nine o'clock. Look at the night. Did anything ring? Did a backup fail?",
+  "Ten o'clock. A developer is stuck. The pipeline is red.",
+  "Noon. Turn a job that is done by hand each week into a script.",
+  "Afternoon. Review a change to the servers, written as text.",
+  "Evening. Write down what you learned, so the next person is faster.",
+  "The job is to make change safe and boring. If nobody notices you, you may be doing it very well."
+ ],
+ "2": [
+  "The website is down, they say. That is all you know. Is it the name? The road? The door? The program? A calm engineer has a fixed walk. Let us learn it.",
+  "Step one. Does the name lead to an address? That is DNS.",
+  "Step two. Does the door open, and what does it say?",
+  "The number helps. 4xx: something in the request. 5xx: something on the server side.",
+  "Step three. On the server: is the program running, and is it listening?",
+  "Step four. What does it say itself? And is the disk full?",
+  "Name, door, program, log, disk. Five questions, always in the same order."
+ ],
+ "3": [
+  "Alone, you can use Git like a private diary. In a company, ten people write in it all day, and the pipeline reads each page. So the team agrees on a few rules.",
+  "Rule one. Nobody pushes straight to main.",
+  "Rule two. The tests must be green, and one colleague must agree.",
+  "Rule three. Branches live for a short time. A day or two.",
+  "Rule four. A mistake on main is undone with a new commit, not by erasing history.",
+  "Good rules are not there to slow you down. They let ten people move at the same time.",
+  "Short branches, green tests, a second pair of eyes, and revert instead of erase."
+ ],
+ "4": [
+  "Anybody can make a pipeline work once. The hard part is a pipeline that ten people trust every day. It must be fast, honest and safe.",
+  "Fast. Put the quick checks first, and stop early.",
+  "Honest. A test that fails one day and passes the next, with no change, is called flaky.",
+  "Build once. Then send the same image from place to place.",
+  "Safe. Give the pipeline short-lived keys, and only the ones it needs.",
+  "And release in small portions. First 5 people of 100, then all.",
+  "Fast, honest, safe. If one of them is missing, people will find a way around your pipeline."
+ ],
+ "5": [
+  "Two students pack the same app. One image is 1.2 gigabytes. The other is 80 megabytes. Both work. In an interview, only one of them gets a smile. Why?",
+  "A heavy suitcase. Tools, manuals, old clothes. You need none of it on the trip.",
+  "Build in one kitchen, serve in another. This is a multi-stage build.",
+  "Layers are kept. Put what changes rarely at the top.",
+  "Do not run as root, the boss of the box.",
+  "And scan the image. Old parts have known holes.",
+  "Small, fresh, not root, and no secrets inside. Four habits, one good image."
+ ],
+ "6": [
+  "One container is easy. But what if you have 200, on 15 machines, and one machine dies at 3 in the morning? You need a captain who never sleeps.",
+  "You do not say how. You say what: three copies of the shop, always.",
+  "One copy dies. The captain sees it, and starts a new one.",
+  "Four words carry you a long way.",
+  "A new version? It replaces the copies one after the other.",
+  "Something wrong? One command brings back the last version.",
+  "Wanted against real. If you remember this one idea, all of Kubernetes begins to make sense."
+ ],
+ "7": [
+  "You built a server by clicking 47 times in a web page. It works. Now your boss says, please make the same one for the other office. Do you remember all 47 clicks?",
+  "Clicks leave no trace. Text does.",
+  "You write down what should exist.",
+  "Then you ask: what would you do? This is the plan.",
+  "Read it slowly. The word \"destroy\" deserves a cup of tea.",
+  "Only then: apply. And the file stays in Git, for the next office.",
+  "Write, plan, read, apply. The most important of the four is read."
+ ],
+ "8": [
+  "In the cloud, a junior can start a hundred servers before lunch. That is wonderful. It is also the reason why each interviewer likes the question: how do you watch the cost?",
+  "All large clouds have the same few building blocks.",
+  "They stand in regions. Inside a region there are several separate buildings, called zones.",
+  "Who may do what? This is called IAM. Give as little as is needed.",
+  "And the security is shared. They guard the building. You lock your door.",
+  "Finally the bill. Forgotten things cost most.",
+  "Learn one cloud well. The words change in the next one, the ideas stay."
+ ],
+ "9": [
+  "All lights are green, says the screen. The customers say nothing works. Who is right? The customers. Always. So let us measure what they feel.",
+  "Four golden signals. If you watch only four things, watch these.",
+  "Then make a promise with a number. This is an SLO.",
+  "The rest is your error budget. Is there some left? Then you may take risks.",
+  "When it breaks: one leader, a clear channel, and go back first.",
+  "After that, a calm review. What happened, and what do we change?",
+  "Measure what users feel. Promise a number. Repair first. Learn without blame."
+ ],
+ "10": [
+  "The door opens. Two people smile. One says: tell us about yourself. Your heart is loud. Let us make this moment familiar, so that it is only a conversation.",
+  "Your introduction: who you are, what you built, what you want. One minute.",
+  "They ask a problem. Do not jump. Think aloud.",
+  "You do not know something? Say so, and say how you would find out.",
+  "Tell true stories, in four sentences.",
+  "And ask them something. You are choosing too.",
+  "Think aloud, be honest, tell small true stories, and ask good questions back."
+ ],
+ "trailer": [
+  "They ask: the website is slow, what do you do?",
+  "You breathe, and think aloud: since when, for whom, what changed?",
+  "Kubernetes, Terraform, pipelines and incidents, in plain words, with true stories.",
+  "Interview questions in every lesson, and practice with a kind AI interviewer.",
+  "DevOps Job Ready. Think clearly, and show what you built."
+ ]
+}
