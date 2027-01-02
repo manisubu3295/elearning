@@ -233,3 +233,6 @@ html.ta .eh-how h2, html.hi .eh-how h2 { max-width: none; }
   html.ta .eh-brand { column-gap: .45rem; } html.ta .eh-brand b { font-size: .88rem; }
   html.ta .eh-top nav { gap: .45rem; } html.ta .eh-top .lang-btn { padding: .35rem .5rem; font-size: .8rem; } html.ta .eh-top .linkbtn { font-size: .8rem; }
 }
+/* The price on a course card buys every course. */
+.eh-price .eh-all { display: block; margin: 0 0 .35rem; font-weight: 700; color: var(--e-ink); }
+.eh-price s { font-size: .6em; color: var(--e-muted); }

@@ -868,9 +868,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "Advanced Java: JVM, Concurrency, Design நேர்காணல் கேள்விகள், ₹99 | Aadhirai Innovations",
-  metaDesc: "Java உயர்நிலை: JVM நினைவகம், garbage collection, thread, lock, executor, deadlock, module, design pattern, JDBC, performance, கடின நேர்காணல் கேள்விகளுடன். ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும்.",
+  metaDesc: "Java உயர்நிலை: JVM நினைவகம், garbage collection, thread, lock, executor, deadlock, module, design pattern, JDBC, performance, கடின நேர்காணல் கேள்விகளுடன். ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும்.",
   h1: "Senior கேள்விகளுக்குப் பதில் சொல்லுங்கள்.",
-  lede: "நினைவகம், garbage collection, concurrency, வடிவமைப்பு, database; ஒவ்வொரு பாடத்திலும் கடின நேர்காணல் கேள்விகள். ஒரே முறை ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
+  lede: "நினைவகம், garbage collection, concurrency, வடிவமைப்பு, database; ஒவ்வொரு பாடத்திலும் கடின நேர்காணல் கேள்விகள். ஒரே முறை ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
   trailer: "முன்னோட்டம் பார்",
   tryFree: "2 பாடம் இலவசமாக",
   noSignup: "முயல sign-up தேவையில்லை. பிடித்தால் மட்டும் பணம்.",

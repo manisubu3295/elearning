@@ -1046,9 +1046,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "Latest Java Features: Java 17, 21, 25, 26 and 27 with Interview Questions, ₹99 | Aadhirai Innovations",
-  metaDesc: "What is new in Java: records, sealed classes, pattern matching, virtual threads, Java 25, 26 and 27, and upgrading from Java 8, with interview questions. ₹99 opens all four Java courses.",
+  metaDesc: "What is new in Java: records, sealed classes, pattern matching, virtual threads, Java 25, 26 and 27, and upgrading from Java 8, with interview questions. ₹99 opens all courses.",
   h1: "Know what is new in Java.",
-  lede: "From Java 9 to Java 27: new syntax, virtual threads, a lighter JVM and safe upgrading, checked in January 2027. One payment of ₹99 opens all four Java courses. Every screen can be read aloud.",
+  lede: "From Java 9 to Java 27: new syntax, virtual threads, a lighter JVM and safe upgrading, checked in January 2027. One payment of ₹99 opens all courses. Every screen can be read aloud.",
   trailer: "Watch the trailer",
   tryFree: "Try 2 lessons free",
   noSignup: "No sign-up needed to try. Pay only if you like it.",

@@ -468,9 +468,9 @@ audio: {
 },
 
 landing: {
-  metaTitle: 'Core Java Course with Interview Questions, ₹99 for 4 Java Courses | Aadhirai Innovations',
-  metaDesc: 'Learn core Java from zero: JVM, data types, strings, OOP and exceptions, with interview questions and AI practice. One ₹99 opens four Java courses. English and Tamil, with audio. Two lessons free.',
-  h1: 'Learn Java from the first line.', lede: 'Core Java in plain words, with interview questions in every lesson, games and AI practice. One payment of ₹99 opens all four Java courses. Every screen can be read aloud.',
+  metaTitle: 'Core Java Course with Interview Questions, All Courses ₹99 | Aadhirai Innovations',
+  metaDesc: 'Learn core Java from zero: JVM, data types, strings, OOP and exceptions, with interview questions and AI practice. One ₹99 opens all courses. English and Tamil, with audio. Two lessons free.',
+  h1: 'Learn Java from the first line.', lede: 'Core Java in plain words, with interview questions in every lesson, games and AI practice. One payment of ₹99 opens all courses. Every screen can be read aloud.',
   trailer: 'Watch the trailer', tryFree: 'Try 2 lessons free', noSignup: 'No sign-up needed to try. Pay only if you like it.',
   fLessons: 'short lessons', fLangV: '2', fLang: 'languages: English, தமிழ்', fAIV: 'Audio', fAI: 'on every screen', fCert: 'with certificate',
   trailerLines: ['Two names look the same. Your program says they are not.', 'Do you know why?', 'JVM, strings, objects and exceptions, in plain words, with true stories.', 'Strong interview questions in every lesson, and a patient AI interviewer.', 'Java Fundamentals. Understand it, then explain it.'],

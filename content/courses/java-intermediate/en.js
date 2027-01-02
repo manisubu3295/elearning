@@ -1137,9 +1137,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "Java Collections and Streams Course with Interview Questions, ₹99 | Aadhirai Innovations",
-  metaDesc: "Intermediate Java: equals and hashCode, collections, HashMap inside, generics, lambdas, streams, records, dates and files, with interview questions. ₹99 opens all four Java courses. Two lessons free.",
+  metaDesc: "Intermediate Java: equals and hashCode, collections, HashMap inside, generics, lambdas, streams, records, dates and files, with interview questions. ₹99 opens all courses. Two lessons free.",
   h1: "Move from basics to real Java.",
-  lede: "Collections, generics, lambdas and streams, with interview questions in every lesson. One payment of ₹99 opens all four Java courses. Every screen can be read aloud.",
+  lede: "Collections, generics, lambdas and streams, with interview questions in every lesson. One payment of ₹99 opens all courses. Every screen can be read aloud.",
   trailer: "Watch the trailer",
   tryFree: "Try 2 lessons free",
   noSignup: "No sign-up needed to try. Pay only if you like it.",

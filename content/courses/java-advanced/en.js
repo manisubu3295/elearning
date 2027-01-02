@@ -1057,9 +1057,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "Advanced Java Course: JVM, Concurrency and Design Interview Questions, ₹99 | Aadhirai Innovations",
-  metaDesc: "Advanced Java: JVM memory, garbage collection, threads, locks, executors, deadlock, modules, design patterns, JDBC and performance, with hard interview questions. ₹99 opens all four Java courses.",
+  metaDesc: "Advanced Java: JVM memory, garbage collection, threads, locks, executors, deadlock, modules, design patterns, JDBC and performance, with hard interview questions. ₹99 opens all courses.",
   h1: "Answer the senior questions.",
-  lede: "Memory, garbage collection, concurrency, design and databases, with hard interview questions in every lesson. One payment of ₹99 opens all four Java courses. Every screen can be read aloud.",
+  lede: "Memory, garbage collection, concurrency, design and databases, with hard interview questions in every lesson. One payment of ₹99 opens all courses. Every screen can be read aloud.",
   trailer: "Watch the trailer",
   tryFree: "Try 2 lessons free",
   noSignup: "No sign-up needed to try. Pay only if you like it.",

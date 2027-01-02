@@ -135,6 +135,7 @@
       <div class="price-wrap">
         <div class="price-card main">
           <h3>Plus</h3>
+          <p class="all-courses" id="all-courses" style="margin:0 0 .4rem;font-weight:700">All courses on this website</p>
           <div class="price">₹99 <small data-k="oneTime">for 1 year</small></div>
           <ul>
             <li id="p-all">All 20 lessons, in four languages</li>
@@ -145,6 +146,7 @@
             <li data-k="p6">Shareable, verifiable certificate</li>
           </ul>
           <button class="btn gold" type="button" data-plan="full" data-k="getPlus">Get Plus for ₹99</button>
+          <p style="margin:.6rem 0 0;font-size:.9rem" id="all-note">One payment. You do not pay for each course.</p>
           <p class="guarantee" data-k="safePay">Safe payment by Razorpay: UPI, cards, net banking. No auto-renewal: you choose if you want another year.</p>
         </div>
         <div class="price-card">
@@ -228,6 +230,8 @@
   document.getElementById('f-lessons').textContent = total;
   document.getElementById('syl-h').textContent = LD ? LD.sylH(total) : `${total} short lessons`;
   document.getElementById('p-all').textContent = LD ? LD.pAll(total) : `All ${total} lessons, in four languages`;
+  const ALL = { ta: ['இந்த இணையதளத்தின் எல்லாப் பாடநெறிகளும்', 'ஒரே கட்டணம். ஒவ்வொரு பாடநெறிக்கும் தனியாகக் கட்ட வேண்டாம்.'], hi: ['इस वेबसाइट के सभी कोर्स', 'एक ही भुगतान। हर कोर्स के लिए अलग पैसे नहीं।'], zh: ['本网站的全部课程', '只需付款一次，不用按课程单独付费。'] }[GM.lang?.()];
+  if (ALL) { document.getElementById('all-courses').textContent = ALL[0]; document.getElementById('all-note').textContent = ALL[1]; }
   if (GM.plan() === 'full') document.querySelectorAll('[data-plan]').forEach(b => { b.textContent = LD ? LD.openCourse : 'Open your course'; });
 
   // Syllabus cards: poster image, footage plays on hover.

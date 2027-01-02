@@ -836,9 +836,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "புதிய Java வசதிகள்: Java 17, 21, 25, 26, 27, நேர்காணல் கேள்விகள், ₹99 | Aadhirai Innovations",
-  metaDesc: "Java-வில் புதியவை: record, sealed class, pattern matching, virtual thread, Java 25, 26, 27, Java 8-இலிருந்து மேம்படுத்தல், நேர்காணல் கேள்விகளுடன். ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும்.",
+  metaDesc: "Java-வில் புதியவை: record, sealed class, pattern matching, virtual thread, Java 25, 26, 27, Java 8-இலிருந்து மேம்படுத்தல், நேர்காணல் கேள்விகளுடன். ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும்.",
   h1: "Java-வில் புதியது என்ன என்று அறியுங்கள்.",
-  lede: "Java 9 முதல் 27 வரை: புது syntax, virtual thread, இலகுவான JVM, பாதுகாப்பான upgrade; 2027 ஜனவரியில் சரிபார்த்தவை. ஒரே முறை ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
+  lede: "Java 9 முதல் 27 வரை: புது syntax, virtual thread, இலகுவான JVM, பாதுகாப்பான upgrade; 2027 ஜனவரியில் சரிபார்த்தவை. ஒரே முறை ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
   trailer: "முன்னோட்டம் பார்",
   tryFree: "2 பாடம் இலவசமாக",
   noSignup: "முயல sign-up தேவையில்லை. பிடித்தால் மட்டும் பணம்.",

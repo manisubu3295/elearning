@@ -921,9 +921,9 @@ module.exports = {
  },
  landing: {
   metaTitle: "Java Collections, Streams பாடநெறி, நேர்காணல் கேள்விகளுடன், ₹99 | Aadhirai Innovations",
-  metaDesc: "Java இடைநிலை: equals, hashCode, collection, HashMap, generics, lambda, stream, record, தேதி, கோப்பு, நேர்காணல் கேள்விகளுடன். ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும். இரண்டு பாடம் இலவசம்.",
+  metaDesc: "Java இடைநிலை: equals, hashCode, collection, HashMap, generics, lambda, stream, record, தேதி, கோப்பு, நேர்காணல் கேள்விகளுடன். ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும். இரண்டு பாடம் இலவசம்.",
   h1: "அடிப்படையிலிருந்து உண்மையான Java-வுக்கு.",
-  lede: "Collection, generics, lambda, stream: ஒவ்வொரு பாடத்திலும் நேர்காணல் கேள்விகள். ஒரே முறை ₹99 நான்கு Java பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
+  lede: "Collection, generics, lambda, stream: ஒவ்வொரு பாடத்திலும் நேர்காணல் கேள்விகள். ஒரே முறை ₹99 எல்லாப் பாடநெறிகளையும் திறக்கும். எல்லாத் திரையையும் கேட்கலாம்.",
   trailer: "முன்னோட்டம் பார்",
   tryFree: "2 பாடம் இலவசமாக",
   noSignup: "முயல sign-up தேவையில்லை. பிடித்தால் மட்டும் பணம்.",
